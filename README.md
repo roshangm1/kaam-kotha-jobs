@@ -20,13 +20,16 @@ and minimum-wage tagging.
 config.json                 areas, industries, keywords, wage floors
 scripts/adzuna_client.py    tiny Adzuna client (reads the key from the environment; counts every call)
 scripts/fetch_jobs.py       fetch -> relevance filter -> pay/student tags -> SQLite (dedupe by Adzuna id)
-scripts/build_site.py       SQLite -> site/data/jobs.json + site/jobs/<id>.html (noindex)
+scripts/sponsor_extract.py  sponsor-register filter, job extraction, pay/fee checks (no network)
+scripts/fetch_sponsor_jobs.py   careers pages of licensed sponsors -> data/sponsor_jobs.json
+scripts/build_site.py       SQLite + sponsor jobs -> site/data/jobs.json, Adzuna pages, sponsor pages
 site/                       front end (index.html, post-a-job.html, assets/, _headers, robots.txt)
-site/_worker.js             Pages advanced-mode worker: /api/jobs, /api/admin/*, /admin, /jobs/p/<id>, /sitemap.xml
+site/_worker.js             Pages worker: /api/jobs, /admin, /jobs/p/<id>, /sitemap.xml
 wrangler.toml               Pages config: D1 binding + public vars (no secrets)
 migrations/0001_init.sql    D1 schema (posts, submit_log)
-.github/workflows/refresh-jobs.yml   cron fetch + build + deploy to Cloudflare Pages
-data/                       jobs.sqlite, raw API responses, call log (created locally; git-ignored)
+.github/workflows/refresh-jobs.yml   cron: sponsor scrape, Adzuna fetch, build, deploy
+tests/                      extraction fixtures and build tests
+data/                       jobs.sqlite, sponsor_jobs.json, sponsor_cache.json (git-ignored; Actions cache)
 screenshots/                screenshots of the prototype
 ```
 
@@ -73,7 +76,7 @@ You can link straight to a filtered view, for example
 | `POST /api/jobs` | Validates, rate-limits (10 attempts an hour per hashed IP), verifies Turnstile, stores as `pending` |
 | `GET /api/jobs` | Approved, unexpired posts (no private fields); the homepage merges these first |
 | `GET /jobs/p/<id>` | Indexable job page with `JobPosting` JSON-LD; 404 if pending or rejected, 410 once expired |
-| `GET /sitemap.xml` | Home, post-a-job and every live employer post (generated on request) |
+| `GET /sitemap.xml` | Home, post-a-job, sponsor landing pages, indexable sponsor jobs, and every live employer post |
 | `GET /admin` | Moderation UI (Cloudflare Access) |
 | `GET /api/admin/jobs?status=pending\|approved\|rejected\|expired\|all` | List posts, including the private contact email |
 | `POST /api/admin/jobs` | Admin-created post (e.g. a job taken by phone). Same validation, no Turnstile |
@@ -123,6 +126,57 @@ expiry and email allowlist), so `/admin` on `*.pages.dev` refuses access.
 `wrangler.toml` is the source of truth for bindings and public variables on every
 `wrangler pages deploy`. Secrets live only in Cloudflare.
 
+## Licensed UK visa sponsor jobs
+
+A third source, alongside employer posts and Adzuna: jobs taken from the **career sites of Skilled Worker sponsors** on the Home Office register. Adzuna pages stay `noindex` and have no `JobPosting` markup. Sponsor jobs that have a title, a real town and a description are published at `/jobs/s/<id>` with `JobPosting` JSON-LD (`directApply: false`) and a short snippet. The apply button always leaves the site.
+
+**What a listing means.** The employer is on the register, so they are allowed to sponsor some roles. The badge is "Licensed UK visa sponsor". "Sponsorship mentioned" is added only when the advert itself says sponsorship is available. The register is not treated as a promise, and neither is a sentence on the company's general careers page.
+
+`scripts/fetch_sponsor_jobs.py` does this with no paid search API and no paid model:
+
+1. Downloads the latest workers CSV linked from gov.uk.
+2. Keeps Skilled Worker sponsors whose name looks like care, hospitality, logistics, security, cleaning, retail or food production.
+3. Visits Nepali-community towns first (Slough, Reading, Hounslow, Hayes, Southall, Oxford, Swindon, Plymouth, Aldershot, Farnborough, Ashford, Woolwich and nearby towns), then everyone else. Barchester, Care UK and Anchor Hanover are pinned to the front of the queue.
+4. Guesses a website from the company name (and a "trading as" name) and checks that the site responds. Results are cached.
+5. Finds a careers URL, or calls a public JSON feed when the page is Workable, Teamtailor, Recruitee, Greenhouse, Lever or Ashby.
+6. Otherwise scrapes through a Firecrawl-compatible v2 API (`FIRECRAWL_API_URL`, default `http://127.0.0.1:3002`). JSON-LD `JobPosting` is preferred. Heuristics have to show a job-like title plus a salary, an apply link or an ATS URL, so service pages and "day in the life" posts are dropped.
+7. Respects `robots.txt`, waits 1.5s per host, and refuses Indeed, Reed, Totaljobs, CV-Library, Adzuna and the other boards.
+8. Drops adverts below the UK hourly floor (£12.71) or that ask the candidate for a fee.
+9. Writes `data/sponsor_jobs.json` (stable id from the apply URL, `first_seen` / `last_seen`) and `data/sponsor_cache.json`.
+
+A run is incremental and time-boxed (`--timeout 1500` in CI, about 25 minutes). Sponsors scraped in the last 14 days are skipped. Jobs whose sponsor was not visited this run stay in the file for up to 21 days. If a sponsor was scraped and the job was missing, it drops after 7 days unseen. Apply URLs that return 404 or 410 are removed.
+
+```bash
+# Needs Firecrawl Local listening on :3002 (see the workflow below). Not required to build the site.
+python scripts/fetch_sponsor_jobs.py --timeout 1500
+python scripts/fetch_sponsor_jobs.py --csv tests/fixtures/register_sample.csv --max-employers 5
+python -m unittest tests.test_sponsor_jobs
+```
+
+The build reads `data/sponsor_jobs.json` if it is there and still builds the Adzuna site if it is missing or invalid. Publishable sponsor jobs are merged into `site/data/jobs.json` with the sponsor badge. Landing pages:
+
+| Page | When it is generated |
+|---|---|
+| `/sponsored-jobs/` | Always (noindex until there is at least one job) |
+| `/sponsored-jobs/<sector>/` | At least 3 live jobs in that sector |
+| `/sponsored-jobs/<sector>/<town>/` | At least 3 live jobs in that sector and town |
+
+Each landing page states the count, names employers that appear most often, gives a pay range taken from the adverts, and says that sponsorship has to be confirmed with the employer. The homepage nav links to `/sponsored-jobs/`.
+
+`scripts/build_site.py` writes `site/data/sitemap-paths.json` (home, post-a-job, landing pages, indexable `/jobs/s/<id>`). `site/_worker.js` serves `/sitemap.xml` from that list plus approved employer posts in D1 (`/jobs/p/<id>`). Adzuna URLs are not included. `site/robots.txt` points at the sitemap. `/jobs/s/` does not get the `X-Robots-Tag: noindex` header that covers other `/jobs/` pages.
+
+### How the GitHub Actions run does it
+
+`refresh-jobs.yml` still runs every 2 days. Before the Adzuna fetch it:
+
+1. Restores `data/jobs.sqlite`, `data/sponsor_jobs.json` and `data/sponsor_cache.json` from `actions/cache` (same pattern as the Adzuna database; nothing is committed back).
+2. Restores `~/.cargo` and, if there is no cached binary, runs `cargo install firecrawl-local`. The Firecrawl GitHub releases do not ship that binary.
+3. Starts `FIRECRAWL_CLOUD=off firecrawl-local serve --host 127.0.0.1 --port 3002`, using the runner's Chrome via `FIRECRAWL_CHROME_PATH`, and waits for `GET /health`.
+4. Runs `python scripts/fetch_sponsor_jobs.py --timeout 1500`. The step is limited to 28 minutes and is `continue-on-error`.
+5. Stops Firecrawl, then fetches Adzuna and runs `build_site.py` either way.
+
+If Firecrawl does not install or the scrape throws, the Adzuna refresh, the site build and the deploy still run. The next successful scrape continues from the cached queue.
+
 ## What the pipeline does
 
 1. **Fetch:** one Adzuna `search` call per country × area × industry: page 1, 50 results, ads
@@ -157,8 +211,9 @@ expiry and email allowlist), so `/admin` on `*.pages.dev` refuses access.
 - **Apply** buttons always use Adzuna's `redirect_url`.
 - Adzuna job pages (`/jobs/<id>`) carry `<meta name="robots" content="noindex, follow">` and an
   `X-Robots-Tag: noindex` header, set by `site/_worker.js`. They have no JobPosting schema, because
-  Google doesn't allow incomplete descriptions. The dynamic `sitemap.xml` lists only the home page,
-  post-a-job and approved employer posts (`/jobs/p/<id>`), which are indexable.
+  Google doesn't allow incomplete descriptions. The dynamic `sitemap.xml` lists the home page,
+  post-a-job, sponsor landing pages, indexable sponsor jobs (`/jobs/s/<id>`) and approved employer
+  posts (`/jobs/p/<id>`). Adzuna URLs are left out.
 - Before going live, replace the CSS text label with Adzuna's official logo image, from the
   press page linked in their API terms.
 - Adzuna's terms allow publishing listings with attribution, but they mention a 14-day trial for
@@ -262,7 +317,7 @@ and `cloudflareinsights.com` (connect-src).
   uses about 1,500 files per deploy and about 15 deploys a month.
 - **Adzuna:** about 960 of the 2,500 free calls a month (see the budget above).
 - **Workers/Pages Functions:** free plan, 100,000 requests a day. Only `/api/*`, `/admin`,
-  `/jobs/p/*` and `/sitemap.xml` do real work; the rest are served as static files.
+  `/jobs/p/*` and `/sitemap.xml` do real work; sponsor pages, landing pages and the rest are static files.
 - **D1:** free plan, 5 GB storage, 5 million rows read and 100,000 rows written a day.
 - **Turnstile and Access:** free (Access is free for up to 50 users).
 - **Running cost: £0 a month.**

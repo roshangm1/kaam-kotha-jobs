@@ -249,7 +249,7 @@ const HEAD = (title, extra = '') => `<!doctype html><html lang="en-GB"><head><me
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/assets/app.css?v=ba92b9485b">${extra}</head><body>
 <header class="nav"><div class="wrap"><a class="brand" href="/"><img class="logo" src="/assets/kk-logo-160.webp?v=48634866ff" alt="" width="50" height="40"><span>Kaam Kotha Jobs<small>Real jobs, paid properly</small></span></a>
-<div class="nav-actions"><a class="btn btn-ghost" href="https://link.kaamkotha.com/go?utm_source=jobs-kk">Get the app</a><a class="btn btn-primary" href="/post-a-job">Post a job free</a></div></div></header>`;
+<div class="nav-actions"><a class="btn btn-ghost" href="/sponsored-jobs">Sponsor jobs</a><a class="btn btn-ghost" href="https://link.kaamkotha.com/go?utm_source=jobs-kk">Get the app</a><a class="btn btn-primary" href="/post-a-job">Post a job free</a></div></div></header>`;
 // Cloudflare Web Analytics beacon (site: jobs.kaamkotha.com; token is public by design). Not added to /admin.
 const CF_BEACON = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "081f3b1f7ad047579730db5b6f170fa8"}'></script>`;
 const FOOT_ADMIN = `<footer class="footer"><div class="wrap"><span>Kaam Kotha Jobs · <span lang="ne">काम कोठा</span></span><span><a href="/">All jobs</a> · <a href="/post-a-job">Post a job</a></span></div></footer></body></html>`;
@@ -321,10 +321,37 @@ async function employerJob(env, id) {
   return jobPage(p);
 }
 
-async function sitemap(env) {
+async function staticSitemapEntries(req, env) {
+  // Written by scripts/build_site.py: home, post-a-job, sponsor landings, indexable /jobs/s/<id>.
+  try {
+    const res = await env.ASSETS.fetch(new Request(new URL('/data/sitemap-paths.json', req.url)));
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.paths) ? data.paths : [];
+  } catch {
+    return [];
+  }
+}
+
+async function sitemap(req, env) {
+  const staticEntries = await staticSitemapEntries(req, env);
+  const locs = new Map();
+  const add = (loc, lastmod) => {
+    if (!loc) return;
+    const full = String(loc).startsWith('http') ? String(loc) : BASE + (String(loc).startsWith('/') ? loc : '/' + loc);
+    if (!locs.has(full)) locs.set(full, lastmod || '');
+  };
+  if (!staticEntries.length) {
+    add('/');
+    add('/post-a-job');
+  }
+  for (const entry of staticEntries) {
+    if (typeof entry === 'string') add(entry);
+    else if (entry && entry.loc) add(entry.loc, entry.lastmod);
+  }
   const {results} = await env.DB.prepare("SELECT id, updated_at FROM posts WHERE status='approved' AND expires_at > ?1 ORDER BY approved_at DESC LIMIT 5000").bind(nowIso()).all();
-  const urls = [`<url><loc>${BASE}/</loc><changefreq>daily</changefreq></url>`, `<url><loc>${BASE}/post-a-job</loc></url>`,
-    ...results.map(r => `<url><loc>${BASE}/jobs/p/${r.id}</loc><lastmod>${r.updated_at.slice(0, 10)}</lastmod></url>`)];
+  for (const r of results) add(`/jobs/p/${r.id}`, (r.updated_at || '').slice(0, 10));
+  const urls = [...locs.entries()].map(([loc, lastmod]) => `<url><loc>${loc}</loc>${lastmod ? `<lastmod>${String(lastmod).slice(0, 10)}</lastmod>` : ''}</url>`);
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
     {headers: {'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600'}});
 }
@@ -361,7 +388,7 @@ export default {
         return adminPage(who);
       }
       if (p.startsWith('/jobs/p/')) return await employerJob(env, p.slice(8).replace(/\/$/, ''));
-      if (p === '/sitemap.xml') return await sitemap(env);
+      if (p === '/sitemap.xml') return await sitemap(req, env);
       if (p.startsWith('/api/')) return json({ok: false, message: 'Not found'}, 404);
     } catch (e) {
       console.error('worker error', p, e && e.message);
@@ -369,8 +396,9 @@ export default {
     }
     // Static assets
     const res = await env.ASSETS.fetch(req);
-    if (p.startsWith('/jobs/') || p.startsWith('/data/')) {
-      // Aggregated (Adzuna) job pages and data must not be indexed
+    if ((p.startsWith('/jobs/') && !p.startsWith('/jobs/s/')) || p.startsWith('/data/')) {
+      // Aggregated (Adzuna) job pages and data must not be indexed.
+      // /jobs/s/<id> sponsor pages are indexable and stay out of this header.
       const h = new Headers(res.headers);
       h.set('x-robots-tag', 'noindex');
       if (p.startsWith('/data/')) h.set('cache-control', 'public, max-age=900');

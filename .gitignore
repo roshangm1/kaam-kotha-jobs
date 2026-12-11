@@ -13,6 +13,7 @@ data/
 
 # --- Build output (rebuilt by the workflow) ---
 site/jobs/
+site/sponsored-jobs/
 site/data/
 site/sitemap.xml
 
