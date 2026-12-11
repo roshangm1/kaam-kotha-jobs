@@ -1,7 +1,8 @@
 """Extraction, dedupe and site-build tests for the licensed-sponsor feed."""
-import json, sqlite3, sys, unittest
+import json, sqlite3, sys, time, unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -289,16 +290,147 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(len(data["jobs"]), 1)
 
 
+class ShardTests(unittest.TestCase):
+    def test_needs_browser_only_for_empty_shells(self):
+        html = (FIX / "html" / "jobposting.html").read_text()
+        self.assertFalse(fetch.needs_browser(html))
+        self.assertTrue(fetch.needs_browser("<html><body><div id='app'></div></body></html>"))
+        self.assertFalse(fetch.needs_browser("<html><body>" + ("Care assistant role in Slough. " * 40) + "</body></html>"))
+
+    def test_plain_http_jsonld_does_not_start_a_browser(self):
+        html = (FIX / "html" / "jobposting.html").read_text()
+        sponsor = {
+            "name": "Example Care Ltd", "town": "Slough", "sector": "care", "priority": 0,
+        }
+        cache = {
+            "Example Care Ltd": {
+                "website": "https://example-care.example/",
+                "careers_url": "https://example-care.example/jobs/healthcare-assistant-slough",
+            }
+        }
+
+        class Response:
+            text = html
+            url = "https://example-care.example/jobs/healthcare-assistant-slough"
+            status_code = 200
+
+        with patch.object(fetch, "http_get", return_value=Response()), patch.object(fetch, "firecrawl_page") as browser:
+            jobs = fetch.scrape_sponsor(sponsor, cache, "http://127.0.0.1:9", 12.71)
+        browser.assert_not_called()
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["sponsorship"], "yes")
+
+    def test_js_shell_uses_browser_then_keeps_explicit_sponsorship(self):
+        html = (FIX / "html" / "jobposting.html").read_text()
+        sponsor = {
+            "name": "Example Care Ltd", "town": "Slough", "sector": "care", "priority": 0,
+        }
+        cache = {
+            "Example Care Ltd": {
+                "website": "https://example-care.example/",
+                "careers_url": "https://example-care.example/jobs",
+            }
+        }
+
+        class Response:
+            text = "<html><body><div id='root'></div></body></html>"
+            url = "https://example-care.example/jobs"
+            status_code = 200
+
+        with patch.object(fetch, "http_get", return_value=Response()), \
+                patch.object(fetch, "firecrawl_page", return_value={"rawHtml": html, "markdown": ""}) as browser:
+            jobs = fetch.scrape_sponsor(sponsor, cache, "http://127.0.0.1:9", 12.71)
+        browser.assert_called()
+        self.assertEqual(jobs[0]["sponsorship"], "yes")
+
+    def test_dead_domains_stay_cached_for_90_days(self):
+        now = 1_700_000_000
+        sponsor = {"name": "Rolling Hearts Care Ltd", "town": "Slough", "sector": "care", "priority": 0}
+        recent = {"Rolling Hearts Care Ltd": {"failed_at": now - 10 * 86400}}
+        self.assertEqual(fetch.select_queue([sponsor], {}, recent, now, None), [])
+        expired = {"Rolling Hearts Care Ltd": {"failed_at": now - 100 * 86400}}
+        queued = fetch.select_queue([sponsor], {}, expired, now, None)
+        self.assertEqual([item["name"] for item in queued], ["Rolling Hearts Care Ltd"])
+        self.assertGreaterEqual(fetch.FAILED_DOMAIN_AFTER, 90 * 86400)
+
+    def test_shards_cover_every_sponsor_once(self):
+        names = [f"Care Home {i} Ltd" for i in range(20)]
+        buckets = [[] for _ in range(4)]
+        for name in names:
+            buckets[fetch.shard_index(name, 4)].append(name)
+        self.assertEqual(sorted(name for bucket in buckets for name in bucket), sorted(names))
+        self.assertGreater(sum(1 for bucket in buckets if bucket), 1)
+        self.assertEqual(fetch.shard_index(names[0], 4), fetch.shard_index(names[0], 4))
+
+    def test_merge_shards_keeps_both_sides(self):
+        first = {
+            "fresh": [_job(apply_url="https://a.example/jobs/1", sponsor_name="A Care Ltd", employer="A Care Ltd")],
+            "checked": ["A Care Ltd"],
+            "domains": {"A Care Ltd": {"website": "https://a.example/"}},
+            "processed": {"A Care Ltd": 10},
+        }
+        second = {
+            "fresh": [_job(apply_url="https://b.example/jobs/2", title="Chef", sponsor_name="B Kitchen Ltd", employer="B Kitchen Ltd")],
+            "checked": ["B Kitchen Ltd"],
+            "domains": {"B Kitchen Ltd": {"website": "https://b.example/"}},
+            "processed": {"B Kitchen Ltd": 20},
+        }
+        jobs, domains, processed = fetch.merge_shard_payloads([], {}, {}, [first, second], NOW)
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(domains["A Care Ltd"]["website"], "https://a.example/")
+        self.assertEqual(processed["B Kitchen Ltd"], 20)
+
+    def test_parallel_hosts_overlap(self):
+        gap = 0.12
+        hosts = [f"h{i}.example" for i in range(8)]
+        fetch._last.clear()
+
+        def hit(host):
+            fetch.pace(host, gap=gap)
+            time.sleep(0.04)
+
+        started = time.perf_counter()
+        for host in hosts:
+            hit(host)
+        serial = time.perf_counter() - started
+        fetch._last.clear()
+        started = time.perf_counter()
+        fetch.parallel_map(hosts, hit, workers=8)
+        parallel = time.perf_counter() - started
+        fetch._last.clear()
+        started = time.perf_counter()
+        fetch.pace("one.example", gap=gap)
+        fetch.pace("one.example", gap=gap)
+        same_host = time.perf_counter() - started
+        fetch._last.clear()
+        print(
+            f"\npace serial={serial:.3f}s parallel={parallel:.3f}s "
+            f"same_host={same_host:.3f}s gap={gap}s hosts={len(hosts)}"
+        )
+        self.assertLess(parallel, serial * 0.5)
+        self.assertGreater(same_host, gap * 0.8)
+
+
 class WorkflowTests(unittest.TestCase):
-    def test_actions_runs_firecrawl_before_build(self):
-        text = (ROOT / ".github" / "workflows" / "refresh-jobs.yml").read_text()
-        self.assertIn("firecrawl-local serve --host 127.0.0.1 --port 3002", text)
-        self.assertIn("FIRECRAWL_CLOUD", text)
-        self.assertIn("fetch_sponsor_jobs.py", text)
-        self.assertIn("sponsor_jobs.json", text)
-        self.assertLess(text.index("fetch_sponsor_jobs.py"), text.index("build_site.py"))
-        self.assertLess(text.index("fetch_sponsor_jobs.py"), text.index("fetch_jobs.py"))
-        self.assertIn("continue-on-error: true", text)
+    def test_scrape_is_its_own_workflow(self):
+        refresh = (ROOT / ".github" / "workflows" / "refresh-jobs.yml").read_text()
+        sponsor = (ROOT / ".github" / "workflows" / "sponsor-jobs.yml").read_text()
+        self.assertNotIn("firecrawl", refresh.lower())
+        self.assertNotIn("cargo install", refresh)
+        self.assertNotIn("contents: write", refresh)
+        self.assertIn("contents: read", refresh)
+        self.assertIn("origin sponsor-data", refresh)
+        self.assertIn("continue-on-error: true", refresh)
+        self.assertLess(refresh.index("sponsor-data"), refresh.index("fetch_jobs.py"))
+        self.assertLess(refresh.index("fetch_jobs.py"), refresh.index("build_site.py"))
+        self.assertIn("group: sponsor-jobs", sponsor)
+        self.assertIn("actions/cache/save@v4", sponsor)
+        self.assertIn("shard: [0, 1, 2, 3]", sponsor)
+        self.assertIn("--workers 8", sponsor)
+        self.assertIn("HEAD:sponsor-data", sponsor)
+        self.assertIn("workflow run refresh-jobs.yml --ref main", sponsor)
+        self.assertEqual(sponsor.count("contents: write\n"), 1)
+        self.assertIn("permissions:\n  contents: read", sponsor)
         robots = (ROOT / "site" / "robots.txt").read_text()
         self.assertIn("Sitemap: https://jobs.kaamkotha.com/sitemap.xml", robots)
         worker = (ROOT / "site" / "_worker.js").read_text()

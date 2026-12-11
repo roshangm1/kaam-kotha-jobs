@@ -2,7 +2,7 @@
 
 Live at **https://jobs.kaamkotha.com** (Cloudflare Pages project `kaam-kotha-jobs`).
 
-A zero-cost job portal for Nepali communities in the UK and Australia. It combines two sources:
+A zero-cost job portal for Nepali communities in the UK and Australia. It combines three sources:
 
 1. **Employer posts:** employers submit a job free at `/post-a-job`. Posts are stored in Cloudflare
    D1, checked by a person at `/admin`, and published for 30 days with a *Posted directly by employer*
@@ -11,6 +11,8 @@ A zero-cost job portal for Nepali communities in the UK and Australia. It combin
 2. **Aggregated jobs:** entry-level jobs (care, restaurants, retail, cleaning, warehouse, security,
    delivery, hotels) from the **Adzuna API** for key Nepali-community areas. Pay is tagged against the
    minimum wage and the jobs are published as static, `noindex` pages.
+3. **Licensed sponsor jobs:** vacancies read from the career sites of Skilled Worker sponsors.
+   Pages with a title, a town and a description are indexable at `/jobs/s/<id>`.
 
 It is built on the seeding plan in `/workspace/research/kaam-kotha-job-seeding-plan.md`, which
 covers licensed feeds rather than scraping, Adzuna attribution, `noindex` on aggregated job pages
@@ -27,9 +29,11 @@ site/                       front end (index.html, post-a-job.html, assets/, _he
 site/_worker.js             Pages worker: /api/jobs, /admin, /jobs/p/<id>, /sitemap.xml
 wrangler.toml               Pages config: D1 binding + public vars (no secrets)
 migrations/0001_init.sql    D1 schema (posts, submit_log)
-.github/workflows/refresh-jobs.yml   cron: sponsor scrape, Adzuna fetch, build, deploy
+.github/workflows/refresh-jobs.yml    every 2 days: Adzuna fetch, build, deploy (~5 min)
+.github/workflows/sponsor-jobs.yml   daily: scrape sponsor careers, publish the sponsor-data branch
+scripts/bench_sponsor_fetch.py  local timing sample for the sponsor scraper
 tests/                      extraction fixtures and build tests
-data/                       jobs.sqlite, sponsor_jobs.json, sponsor_cache.json (git-ignored; Actions cache)
+data/                       jobs.sqlite (Actions cache, git-ignored). Sponsor JSON lives on the sponsor-data branch.
 screenshots/                screenshots of the prototype
 ```
 
@@ -137,20 +141,20 @@ A third source, alongside employer posts and Adzuna: jobs taken from the **caree
 1. Downloads the latest workers CSV linked from gov.uk.
 2. Keeps Skilled Worker sponsors whose name looks like care, hospitality, logistics, security, cleaning, retail or food production.
 3. Visits Nepali-community towns first (Slough, Reading, Hounslow, Hayes, Southall, Oxford, Swindon, Plymouth, Aldershot, Farnborough, Ashford, Woolwich and nearby towns), then everyone else. Barchester, Care UK and Anchor Hanover are pinned to the front of the queue.
-4. Guesses a website from the company name (and a "trading as" name) and checks that the site responds. Results are cached.
-5. Finds a careers URL, or calls a public JSON feed when the page is Workable, Teamtailor, Recruitee, Greenhouse, Lever or Ashby.
-6. Otherwise scrapes through a Firecrawl-compatible v2 API (`FIRECRAWL_API_URL`, default `http://127.0.0.1:3002`). JSON-LD `JobPosting` is preferred. Heuristics have to show a job-like title plus a salary, an apply link or an ATS URL, so service pages and "day in the life" posts are dropped.
-7. Respects `robots.txt`, waits 1.5s per host, and refuses Indeed, Reed, Totaljobs, CV-Library, Adzuna and the other boards.
+4. Guesses a website from the company name (and a "trading as" name) and checks it with plain HTTP. A hit is kept. A miss, including each failed hostname, is not tried again for 90 days.
+5. Finds a careers link with plain HTTP. Public JSON is used for Workable, Recruitee, Greenhouse, Lever, Ashby and Teamtailor (RSS, then JSON-LD). Other pages are parsed as HTML. JSON-LD `JobPosting` wins. Heuristics need a job-like title plus a salary, an apply link or an ATS URL, so service pages and "day in the life" posts are dropped.
+6. Starts Firecrawl Local only when the HTML is a JavaScript shell (no `JobPosting`, no ATS link, and almost no visible text). A missing binary does not fail the run.
+7. Respects `robots.txt`, waits 1 second between requests to the same host, and fetches other hosts at the same time (8 workers). Indeed, Reed, Totaljobs, CV-Library, Adzuna and the other boards are refused.
 8. Drops adverts below the UK hourly floor (£12.71) or that ask the candidate for a fee.
 9. Writes `data/sponsor_jobs.json` (stable id from the apply URL, `first_seen` / `last_seen`) and `data/sponsor_cache.json`.
 
-A run is incremental and time-boxed (`--timeout 1500` in CI, about 25 minutes). Sponsors scraped in the last 14 days are skipped. Jobs whose sponsor was not visited this run stay in the file for up to 21 days. If a sponsor was scraped and the job was missing, it drops after 7 days unseen. Apply URLs that return 404 or 410 are removed.
+A run is incremental. Sponsors scraped in the last 14 days are skipped, and a sponsor with no careers page is skipped for 21 days. In CI the register is split across 4 shards (`--shard` / `--shards`), each with `--timeout 900`. Jobs whose sponsor was not visited stay in the file for up to 21 days. If a sponsor was scraped and the job was missing, it drops after 7 days unseen. Apply URLs that return 404 or 410 are removed when the shards are merged.
 
 ```bash
-# Needs Firecrawl Local listening on :3002 (see the workflow below). Not required to build the site.
-python scripts/fetch_sponsor_jobs.py --timeout 1500
-python scripts/fetch_sponsor_jobs.py --csv tests/fixtures/register_sample.csv --max-employers 5
-python -m unittest tests.test_sponsor_jobs
+python3 scripts/fetch_sponsor_jobs.py --timeout 900 --workers 8
+python3 scripts/fetch_sponsor_jobs.py --csv tests/fixtures/register_sample.csv --max-employers 5 --no-firecrawl
+python3 scripts/bench_sponsor_fetch.py
+python3 -m unittest tests.test_sponsor_jobs
 ```
 
 The build reads `data/sponsor_jobs.json` if it is there and still builds the Adzuna site if it is missing or invalid. Publishable sponsor jobs are merged into `site/data/jobs.json` with the sponsor badge. Landing pages:
@@ -165,17 +169,31 @@ Each landing page states the count, names employers that appear most often, give
 
 `scripts/build_site.py` writes `site/data/sitemap-paths.json` (home, post-a-job, landing pages, indexable `/jobs/s/<id>`). `site/_worker.js` serves `/sitemap.xml` from that list plus approved employer posts in D1 (`/jobs/p/<id>`). Adzuna URLs are not included. `site/robots.txt` points at the sitemap. `/jobs/s/` does not get the `X-Robots-Tag: noindex` header that covers other `/jobs/` pages.
 
-### How the GitHub Actions run does it
+### How the GitHub Actions runs do it
 
-`refresh-jobs.yml` still runs every 2 days. Before the Adzuna fetch it:
+The scrape has its own workflow so a slow careers crawl cannot hold up the Adzuna fetch or the deploy.
 
-1. Restores `data/jobs.sqlite`, `data/sponsor_jobs.json` and `data/sponsor_cache.json` from `actions/cache` (same pattern as the Adzuna database; nothing is committed back).
-2. Restores `~/.cargo` and, if there is no cached binary, runs `cargo install firecrawl-local`. The Firecrawl GitHub releases do not ship that binary.
-3. Starts `FIRECRAWL_CLOUD=off firecrawl-local serve --host 127.0.0.1 --port 3002`, using the runner's Chrome via `FIRECRAWL_CHROME_PATH`, and waits for `GET /health`.
-4. Runs `python scripts/fetch_sponsor_jobs.py --timeout 1500`. The step is limited to 28 minutes and is `continue-on-error`.
-5. Stops Firecrawl, then fetches Adzuna and runs `build_site.py` either way.
+`sponsor-jobs.yml` runs daily at 03:30 UTC (and on **Run workflow**):
 
-If Firecrawl does not install or the scrape throws, the Adzuna refresh, the site build and the deploy still run. The next successful scrape continues from the cached queue.
+1. Restores a cached `firecrawl-local` 0.1.1 binary, or installs it and saves that binary with `actions/cache/save` immediately. The next run does not compile it again. If install fails, the shards still run with plain HTTP.
+2. Four jobs share the register (`shard` 0–3). Each pulls the current `sponsor-data` branch, scrapes its slice for at most 15 minutes, and uploads a delta. One sponsor failing does not cancel the others.
+3. A publish job merges the deltas, keeps jobs from sponsors that were not visited, and commits `data/sponsor_jobs.json` and `data/sponsor_cache.json` to the `sponsor-data` branch. That job is the only one with `contents: write`. It also has `actions: write` so it can start `refresh-jobs` when the set of job ids changed. The deploy stays in `refresh-jobs.yml`.
+
+`refresh-jobs.yml` runs every 2 days at 05:15 UTC. It checks the Adzuna secrets (the step fails only when one is missing), restores `data/jobs.sqlite`, copies the two sponsor files off `sponsor-data` when that branch exists, then fetches Adzuna, builds and deploys. A missing sponsor branch is a warning, and the Adzuna build still runs. Its permission is `contents: read`. Firecrawl and the careers scrape live only in `sponsor-jobs.yml`.
+
+On run [48726277249](https://github.com/roshangm1/kaam-kotha-jobs/actions/runs/48726277249) the Adzuna secret check was **skipped** and the fetch had not started. That skip was the old condition `if: HAS_ADZUNA != 'true'`: the step ran only when a secret was empty, so skipped meant both secrets were set. The check now runs every time and prints that the secrets are set. The same run spent 7m51s in `cargo install` (06:11:05–06:18:56) and was still inside the serial sponsor fetch 15 minutes later, with Adzuna, the build and the deploy waiting behind it. The previous refresh, without that scrape, finished in 4m33s ([run 48379272956](https://github.com/roshangm1/kaam-kotha-jobs/actions/runs/48379272956), 18:53:24–18:57:57 on 9 Dec 2026).
+
+Measured on this machine with `python3 scripts/bench_sponsor_fetch.py` (four local sites, no external network):
+
+| Sample | Time |
+|---|---|
+| 4 hosts, one after another, 1s per-host gap plus `robots.txt` | 4.01s |
+| The same 4 hosts, 4 workers | 1.01s (3.98×) |
+| One JSON-LD careers page, HTTP and parse, gap off | 0.003s |
+| Parsing that fixture | 0.0001s |
+| Old Firecrawl `waitFor` of 2.5s, then the same parse | 2.50s |
+
+So a page that already contains `JobPosting` JSON-LD is one HTTP response. Chrome is reserved for shells that have no jobs in the HTML. Expect `refresh-jobs` to stay around 5 minutes. Expect `sponsor-jobs`, once the binary is cached, to finish in a few minutes when little is due and to stop at about 15 minutes of scraping when the queue is full. The first install of Firecrawl is the slow one (about 8 minutes) and is saved before any shard runs.
 
 ## What the pipeline does
 
@@ -264,7 +282,7 @@ In GitHub, go to **Settings → Secrets and variables → Actions → New reposi
 | `ADZUNA_APP_KEY` | your Adzuna application key |
 
 Secrets aren't exposed to workflows triggered from forks, and the key is never printed or logged.
-If either secret is missing, the workflow stops at once with a clear error and makes no API calls.
+If either secret is missing, `refresh-jobs` stops at the "Check Adzuna secrets" step and makes no API calls.
 
 ### 2. Free Cloudflare Pages deploy (optional; until then the site is uploaded as an artifact)
 
@@ -275,9 +293,11 @@ If either secret is missing, the workflow stops at once with a clear error and m
    permissions **Account · Cloudflare Pages · Edit** and **Account · D1 · Edit** (needed for the D1
    binding in `wrangler.toml`). Copy your **Account ID** from the dashboard sidebar.
 3. Add two more repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. Run the workflow: **Actions → refresh-jobs → Run workflow**. It then runs on its own every 2 days
-   at 05:15 UTC. `wrangler pages deploy site` uploads the static files and `site/_worker.js`, and
-   keeps the D1 binding from `wrangler.toml`.
+4. Run **Actions → refresh-jobs → Run workflow**. It also runs every 2 days at 05:15 UTC.
+   `wrangler pages deploy site` uploads the static files and `site/_worker.js`, and keeps the D1
+   binding from `wrangler.toml`. Sponsor pages appear after **Actions → sponsor-jobs** has published
+   the `sponsor-data` branch (daily at 03:30 UTC, or **Run workflow**). A changed job set starts
+   `refresh-jobs` on its own.
 5. Custom domain: **https://jobs.kaamkotha.com** is connected and live (proxied CNAME
    `jobs → kaam-kotha-jobs.pages.dev`, Google-issued certificate). It also works at
    `https://kaam-kotha-jobs.pages.dev`, except for `/admin`, which is only available on the custom

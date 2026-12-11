@@ -1,0 +1,244 @@
+# Scrape licensed-sponsor career sites and publish the feed on the
+# sponsor-data branch. refresh-jobs.yml reads that branch and deploys the site.
+# This workflow does not deploy, and it does not touch main.
+#
+# contents: write is granted only on the publish job, so it can push sponsor-data.
+# actions: write on that same job lets it dispatch refresh-jobs when the set of
+# job ids changes. GITHUB_TOKEN workflow_dispatch is one of the events that
+# still starts another workflow. Shards stay contents: read.
+#
+# No paid search API and no paid model. Firecrawl Local is optional: plain HTTP
+# and the public ATS JSON feeds run even when the binary is missing.
+name: sponsor-jobs
+
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 03:30 UTC daily, ahead of the 05:15 refresh
+  workflow_dispatch:
+    inputs:
+      timeout_seconds:
+        description: "Seconds each shard may scrape before it saves and stops"
+        default: "900"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sponsor-jobs
+  cancel-in-progress: false
+
+env:
+  FC_VERSION: "0.1.1"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Restore Firecrawl Local binary
+        id: fc-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/firecrawl-bin
+          key: firecrawl-local-${{ runner.os }}-${{ env.FC_VERSION }}
+
+      - name: Install Firecrawl Local
+        id: install
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/firecrawl-bin"
+          BIN="$RUNNER_TEMP/firecrawl-bin/firecrawl-local"
+          if [ -x "$BIN" ]; then
+            echo "Using cached firecrawl-local"
+            "$BIN" --version || true
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+            source "$HOME/.cargo/env"
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq build-essential pkg-config
+          cargo install firecrawl-local --version "$FC_VERSION" --locked \
+            || cargo install firecrawl-local --version "$FC_VERSION" \
+            || true
+          INSTALLED="$(command -v firecrawl-local || true)"
+          if [ -z "$INSTALLED" ]; then
+            echo "::warning::Firecrawl Local did not install; shards will use plain HTTP only"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cp "$INSTALLED" "$BIN"
+          chmod +x "$BIN"
+          echo "Installed firecrawl-local $FC_VERSION"
+          "$BIN" --version || true
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # Save in this step, not in a post action, so a later shard failure
+      # still leaves the binary cached for the next run.
+      - name: Save Firecrawl Local binary
+        if: steps.fc-cache.outputs.cache-hit != 'true' && steps.install.outputs.ready == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/firecrawl-bin
+          key: firecrawl-local-${{ runner.os }}-${{ env.FC_VERSION }}
+
+  scrape:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Pull previous sponsor data
+        continue-on-error: true
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin sponsor-data; then
+            git show FETCH_HEAD:data/sponsor_jobs.json > data/sponsor_jobs.json || echo "No sponsor jobs file yet"
+            git show FETCH_HEAD:data/sponsor_cache.json > data/sponsor_cache.json || echo "No sponsor cache file yet"
+          else
+            echo "No sponsor-data branch yet"
+          fi
+
+      - name: Restore Firecrawl Local binary
+        id: fc-bin
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/firecrawl-bin
+          key: firecrawl-local-${{ runner.os }}-${{ env.FC_VERSION }}
+
+      - name: Fetch sponsor jobs shard
+        continue-on-error: true
+        timeout-minutes: 18
+        env:
+          FIRECRAWL_CLOUD: "off"
+          FIRECRAWL_BIN: ${{ runner.temp }}/firecrawl-bin/firecrawl-local
+        run: |
+          if [ -x "$FIRECRAWL_BIN" ]; then
+            echo "Firecrawl binary restored"
+          else
+            echo "::warning::No cached Firecrawl binary; this shard uses plain HTTP only"
+          fi
+          python scripts/fetch_sponsor_jobs.py \
+            --timeout "${{ github.event.inputs.timeout_seconds || '900' }}" \
+            --shard "${{ matrix.shard }}" \
+            --shards 4 \
+            --workers 8 \
+            --skip-probe \
+            --shard-out "data/shard-${{ matrix.shard }}.json" \
+            || echo "::warning::Shard ${{ matrix.shard }} failed; a flushed delta is kept if one was written"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sponsor-shard-${{ matrix.shard }}
+          path: data/shard-${{ matrix.shard }}.json
+          if-no-files-found: warn
+          retention-days: 5
+
+  publish:
+    needs: scrape
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Download shard results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sponsor-shard-*
+          path: shards
+
+      - name: Merge shards
+        id: merge
+        run: |
+          mkdir -p data out
+          if git fetch --depth=1 origin sponsor-data; then
+            git show FETCH_HEAD:data/sponsor_jobs.json > data/sponsor_jobs.json || echo "No sponsor jobs file yet"
+            git show FETCH_HEAD:data/sponsor_cache.json > data/sponsor_cache.json || echo "No sponsor cache file yet"
+          fi
+          python scripts/fetch_sponsor_jobs.py \
+            --merge-shards shards \
+            --jobs-out data/sponsor_jobs.json \
+            --cache-out data/sponsor_cache.json \
+            --merged-jobs-out out/sponsor_jobs.json \
+            --merged-cache-out out/sponsor_cache.json \
+            --summary-out out/summary.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = json.loads(Path("out/summary.json").read_text())
+          changed = "true" if summary.get("changed") else "false"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"changed={changed}\n")
+              fh.write(f"old={summary.get('old_total', 0)}\n")
+              fh.write(f"new={summary.get('new_total', 0)}\n")
+          print(
+              f"jobs {summary.get('old_total')} -> {summary.get('new_total')}"
+              f" changed={changed} shards={summary.get('shards')}"
+          )
+          PY
+
+      - name: Publish sponsor-data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Fetch the branch into a remote-tracking ref. A missing branch is the
+          # first run: publish an orphan commit that contains only these files.
+          if git fetch --depth=1 origin refs/heads/sponsor-data:refs/remotes/origin/sponsor-data; then
+            git worktree add /tmp/sponsor-data origin/sponsor-data
+          else
+            git worktree add --detach /tmp/sponsor-data
+            git -C /tmp/sponsor-data checkout --orphan sponsor-data
+            git -C /tmp/sponsor-data rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p /tmp/sponsor-data/data
+          cp out/sponsor_jobs.json out/sponsor_cache.json /tmp/sponsor-data/data/
+          cat > /tmp/sponsor-data/README.md <<'EOF'
+          # sponsor-data
+
+          Written by `.github/workflows/sponsor-jobs.yml`. `refresh-jobs.yml` reads
+          `data/sponsor_jobs.json` and `data/sponsor_cache.json` from this branch
+          when it builds the site. Do not edit these files by hand.
+          EOF
+          git -C /tmp/sponsor-data add -f README.md data/sponsor_jobs.json data/sponsor_cache.json
+          if git -C /tmp/sponsor-data diff --cached --quiet; then
+            echo "Sponsor data unchanged"
+            exit 0
+          fi
+          git -C /tmp/sponsor-data commit -m "Update sponsor jobs"
+          git -C /tmp/sponsor-data push origin HEAD:sponsor-data
+
+      - name: Rebuild the site when the job set changes
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run refresh-jobs.yml --ref main
