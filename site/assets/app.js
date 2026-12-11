@@ -51,7 +51,10 @@
     document.querySelectorAll('[data-country]').forEach(b => b.setAttribute('aria-pressed', b.dataset.country === state.country));
     $('mw').textContent = `${m.currency[state.country]}${m.min_wage[state.country].toFixed(2)} (${state.country === 'gb' ? 'UK National Living Wage, 21+' : 'Australian National Minimum Wage'})`;
     $('foot-adzuna').href = m.adzuna[state.country];
-    $('hidden-note').textContent = m.hidden_below_min ? `${m.hidden_below_min} adverts paying less than the minimum wage are hidden.` : '';
+    const hiddenBits = [];
+    if (m.hidden_below_min) hiddenBits.push(`${m.hidden_below_min} adverts paying less than the minimum wage are hidden.`);
+    if (m.hidden_fees) hiddenBits.push(`${m.hidden_fees} adverts asking candidates for a fee are hidden.`);
+    $('hidden-note').textContent = hiddenBits.join(' ');
     chips();
   }
 
@@ -74,9 +77,12 @@
   function card(j) {
     const ind = DATA.meta.industries.find(i => i.slug === j.i);
     const [cls, label] = PAY[j.p] || PAY.unknown;
-    const href = j.direct ? `/jobs/p/${j.id}` : `/jobs/${j.id}`;
+    const sponsor = j.src === 'sponsor';
+    const href = j.direct ? `/jobs/p/${j.id}` : sponsor && j.idx ? `/jobs/s/${j.id}` : sponsor ? (j.u || '/sponsored-jobs') : `/jobs/${j.id}`;
     const pills = [
       j.direct ? '<span class="pill brand">✓ Posted directly by employer</span>' : '',
+      sponsor ? '<span class="pill brand">✓ Licensed UK visa sponsor</span>' : '',
+      sponsor && j.sp === 'yes' ? '<span class="pill brand">Sponsorship mentioned</span>' : '',
       `<span class="pill ${cls}">${label}</span>`,
       j.s ? '<span class="pill info">🎓 Student-friendly</span>' : '',
       j.ct ? `<span class="pill">${esc(j.ct)}${j.hrs ? ` · ${j.hrs} hrs/wk` : ''}</span>` : '',
@@ -84,6 +90,8 @@
     ].join('');
     const foot = j.direct
       ? `<a class="btn btn-primary" href="${href}">View &amp; apply</a>`
+      : sponsor
+      ? `<a class="btn btn-primary" href="${esc(j.u)}" target="_blank" rel="nofollow noopener">Apply on employer site</a>`
       : `<a class="btn btn-primary" href="${esc(j.u)}" target="_blank" rel="nofollow noopener">Apply</a>
          <a class="adzuna" href="${DATA.meta.adzuna[j.c]}" target="_blank" rel="noopener" title="Jobs by Adzuna">Jobs by <b>Adzuna</b></a>`;
     return `<li class="job${j.direct ? ' direct' : ''}">
