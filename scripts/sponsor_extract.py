@@ -105,7 +105,8 @@ NEPALI_HUB_TOWNS = {
 
 KNOWN_EMPLOYERS = (
     (re.compile(r'\bbarchester\b', re.I), 'https://www.barchester.com/', 'https://www.barchester.com/careers'),
-    (re.compile(r'\bcare uk\b', re.I), 'https://www.careuk.com/', 'https://www.careuk.com/careers'),
+    # The group itself, not every employer whose name ends in "Care UK".
+    (re.compile(r'^(?:the )?care uk\b', re.I), 'https://www.careuk.com/', 'https://www.careuk.com/careers'),
     (re.compile(r'\banchor hanover\b|\banchor trust\b', re.I), 'https://www.anchorhanover.org.uk/', 'https://www.anchorhanover.org.uk/careers'),
 )
 

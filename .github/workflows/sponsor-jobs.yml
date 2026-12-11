@@ -7,8 +7,10 @@
 # job ids changes. GITHUB_TOKEN workflow_dispatch is one of the events that
 # still starts another workflow. Shards stay contents: read.
 #
-# No paid search API and no paid model. Firecrawl Local is optional: plain HTTP
-# and the public ATS JSON feeds run even when the binary is missing.
+# Plain HTTP only. Public ATS JSON and HTML/JSON-LD are fetched together,
+# 48 requests in flight and 2 per host, each giving up after 8 seconds.
+# There is no browser and no Rust install. A shard stops after 5 minutes;
+# the job ceiling is 7 minutes and publish is 2, so a run stays under 10.
 name: sponsor-jobs
 
 on:
@@ -18,7 +20,7 @@ on:
     inputs:
       timeout_seconds:
         description: "Seconds each shard may scrape before it saves and stops"
-        default: "900"
+        default: "300"
 
 permissions:
   contents: read
@@ -27,67 +29,10 @@ concurrency:
   group: sponsor-jobs
   cancel-in-progress: false
 
-env:
-  FC_VERSION: "0.1.1"
-
 jobs:
-  setup:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Restore Firecrawl Local binary
-        id: fc-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/firecrawl-bin
-          key: firecrawl-local-${{ runner.os }}-${{ env.FC_VERSION }}
-
-      - name: Install Firecrawl Local
-        id: install
-        continue-on-error: true
-        run: |
-          set +e
-          mkdir -p "$RUNNER_TEMP/firecrawl-bin"
-          BIN="$RUNNER_TEMP/firecrawl-bin/firecrawl-local"
-          if [ -x "$BIN" ]; then
-            echo "Using cached firecrawl-local"
-            "$BIN" --version || true
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! command -v cargo >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
-            source "$HOME/.cargo/env"
-          fi
-          sudo apt-get update -qq && sudo apt-get install -y -qq build-essential pkg-config
-          cargo install firecrawl-local --version "$FC_VERSION" --locked \
-            || cargo install firecrawl-local --version "$FC_VERSION" \
-            || true
-          INSTALLED="$(command -v firecrawl-local || true)"
-          if [ -z "$INSTALLED" ]; then
-            echo "::warning::Firecrawl Local did not install; shards will use plain HTTP only"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          cp "$INSTALLED" "$BIN"
-          chmod +x "$BIN"
-          echo "Installed firecrawl-local $FC_VERSION"
-          "$BIN" --version || true
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-
-      # Save in this step, not in a post action, so a later shard failure
-      # still leaves the binary cached for the next run.
-      - name: Save Firecrawl Local binary
-        if: steps.fc-cache.outputs.cache-hit != 'true' && steps.install.outputs.ready == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/firecrawl-bin
-          key: firecrawl-local-${{ runner.os }}-${{ env.FC_VERSION }}
-
   scrape:
-    needs: setup
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 7
     strategy:
       fail-fast: false
       matrix:
@@ -98,6 +43,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - run: pip install -r requirements.txt
 
@@ -112,30 +58,15 @@ jobs:
             echo "No sponsor-data branch yet"
           fi
 
-      - name: Restore Firecrawl Local binary
-        id: fc-bin
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/firecrawl-bin
-          key: firecrawl-local-${{ runner.os }}-${{ env.FC_VERSION }}
-
       - name: Fetch sponsor jobs shard
         continue-on-error: true
-        timeout-minutes: 18
-        env:
-          FIRECRAWL_CLOUD: "off"
-          FIRECRAWL_BIN: ${{ runner.temp }}/firecrawl-bin/firecrawl-local
+        timeout-minutes: 6
         run: |
-          if [ -x "$FIRECRAWL_BIN" ]; then
-            echo "Firecrawl binary restored"
-          else
-            echo "::warning::No cached Firecrawl binary; this shard uses plain HTTP only"
-          fi
           python scripts/fetch_sponsor_jobs.py \
-            --timeout "${{ github.event.inputs.timeout_seconds || '900' }}" \
+            --timeout "${{ github.event.inputs.timeout_seconds || '300' }}" \
             --shard "${{ matrix.shard }}" \
             --shards 4 \
-            --workers 8 \
+            --concurrency 48 \
             --skip-probe \
             --shard-out "data/shard-${{ matrix.shard }}.json" \
             || echo "::warning::Shard ${{ matrix.shard }} failed; a flushed delta is kept if one was written"
@@ -152,7 +83,7 @@ jobs:
     needs: scrape
     if: always() && !cancelled()
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 2
     permissions:
       contents: write
       actions: write
@@ -167,6 +98,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - run: pip install -r requirements.txt
 
@@ -187,6 +119,7 @@ jobs:
           fi
           python scripts/fetch_sponsor_jobs.py \
             --merge-shards shards \
+            --skip-probe \
             --jobs-out data/sponsor_jobs.json \
             --cache-out data/sponsor_cache.json \
             --merged-jobs-out out/sponsor_jobs.json \
