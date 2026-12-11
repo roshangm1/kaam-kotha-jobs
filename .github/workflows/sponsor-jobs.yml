@@ -1,0 +1,177 @@
+# Scrape licensed-sponsor career sites and publish the feed on the
+# sponsor-data branch. refresh-jobs.yml reads that branch and deploys the site.
+# This workflow does not deploy, and it does not touch main.
+#
+# contents: write is granted only on the publish job, so it can push sponsor-data.
+# actions: write on that same job lets it dispatch refresh-jobs when the set of
+# job ids changes. GITHUB_TOKEN workflow_dispatch is one of the events that
+# still starts another workflow. Shards stay contents: read.
+#
+# Plain HTTP only. Public ATS JSON and HTML/JSON-LD are fetched together,
+# 48 requests in flight and 2 per host, each giving up after 8 seconds.
+# There is no browser and no Rust install. A shard stops after 5 minutes;
+# the job ceiling is 7 minutes and publish is 2, so a run stays under 10.
+name: sponsor-jobs
+
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 03:30 UTC daily, ahead of the 05:15 refresh
+  workflow_dispatch:
+    inputs:
+      timeout_seconds:
+        description: "Seconds each shard may scrape before it saves and stops"
+        default: "300"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sponsor-jobs
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Pull previous sponsor data
+        continue-on-error: true
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin sponsor-data; then
+            git show FETCH_HEAD:data/sponsor_jobs.json > data/sponsor_jobs.json || echo "No sponsor jobs file yet"
+            git show FETCH_HEAD:data/sponsor_cache.json > data/sponsor_cache.json || echo "No sponsor cache file yet"
+          else
+            echo "No sponsor-data branch yet"
+          fi
+
+      - name: Fetch sponsor jobs shard
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          python scripts/fetch_sponsor_jobs.py \
+            --timeout "${{ github.event.inputs.timeout_seconds || '300' }}" \
+            --shard "${{ matrix.shard }}" \
+            --shards 4 \
+            --concurrency 48 \
+            --skip-probe \
+            --shard-out "data/shard-${{ matrix.shard }}.json" \
+            || echo "::warning::Shard ${{ matrix.shard }} failed; a flushed delta is kept if one was written"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sponsor-shard-${{ matrix.shard }}
+          path: data/shard-${{ matrix.shard }}.json
+          if-no-files-found: warn
+          retention-days: 5
+
+  publish:
+    needs: scrape
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Download shard results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sponsor-shard-*
+          path: shards
+
+      - name: Merge shards
+        id: merge
+        run: |
+          mkdir -p data out
+          if git fetch --depth=1 origin sponsor-data; then
+            git show FETCH_HEAD:data/sponsor_jobs.json > data/sponsor_jobs.json || echo "No sponsor jobs file yet"
+            git show FETCH_HEAD:data/sponsor_cache.json > data/sponsor_cache.json || echo "No sponsor cache file yet"
+          fi
+          python scripts/fetch_sponsor_jobs.py \
+            --merge-shards shards \
+            --skip-probe \
+            --jobs-out data/sponsor_jobs.json \
+            --cache-out data/sponsor_cache.json \
+            --merged-jobs-out out/sponsor_jobs.json \
+            --merged-cache-out out/sponsor_cache.json \
+            --summary-out out/summary.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = json.loads(Path("out/summary.json").read_text())
+          changed = "true" if summary.get("changed") else "false"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"changed={changed}\n")
+              fh.write(f"old={summary.get('old_total', 0)}\n")
+              fh.write(f"new={summary.get('new_total', 0)}\n")
+          print(
+              f"jobs {summary.get('old_total')} -> {summary.get('new_total')}"
+              f" changed={changed} shards={summary.get('shards')}"
+          )
+          PY
+
+      - name: Publish sponsor-data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Fetch the branch into a remote-tracking ref. A missing branch is the
+          # first run: publish an orphan commit that contains only these files.
+          if git fetch --depth=1 origin refs/heads/sponsor-data:refs/remotes/origin/sponsor-data; then
+            git worktree add /tmp/sponsor-data origin/sponsor-data
+          else
+            git worktree add --detach /tmp/sponsor-data
+            git -C /tmp/sponsor-data checkout --orphan sponsor-data
+            git -C /tmp/sponsor-data rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p /tmp/sponsor-data/data
+          cp out/sponsor_jobs.json out/sponsor_cache.json /tmp/sponsor-data/data/
+          cat > /tmp/sponsor-data/README.md <<'EOF'
+          # sponsor-data
+
+          Written by `.github/workflows/sponsor-jobs.yml`. `refresh-jobs.yml` reads
+          `data/sponsor_jobs.json` and `data/sponsor_cache.json` from this branch
+          when it builds the site. Do not edit these files by hand.
+          EOF
+          git -C /tmp/sponsor-data add -f README.md data/sponsor_jobs.json data/sponsor_cache.json
+          if git -C /tmp/sponsor-data diff --cached --quiet; then
+            echo "Sponsor data unchanged"
+            exit 0
+          fi
+          git -C /tmp/sponsor-data commit -m "Update sponsor jobs"
+          git -C /tmp/sponsor-data push origin HEAD:sponsor-data
+
+      - name: Rebuild the site when the job set changes
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run refresh-jobs.yml --ref main

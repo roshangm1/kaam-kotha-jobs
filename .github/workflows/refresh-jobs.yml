@@ -9,14 +9,9 @@
 # The deploy uploads site/ including site/_worker.js (job-post API, admin, employer job pages)
 # and reads bindings/vars from wrangler.toml. TURNSTILE_SECRET is a Pages secret, never in the repo.
 #
-# This repo is PUBLIC: the workflow never commits job data back to the repo.
-# The SQLite DB and the sponsor-jobs cache (data/sponsor_jobs.json,
-# data/sponsor_cache.json) are carried between runs with actions/cache only.
-#
-# Sponsor jobs: Firecrawl Local (crate firecrawl-local) is installed on the runner,
-# with FIRECRAWL_CLOUD=off and the runner's Chrome. The scrape is time-boxed and
-# incremental. If Firecrawl or the scraper fails, the Adzuna fetch and site build
-# still run.
+# This workflow only reads the repository. Sponsor jobs are scraped by
+# sponsor-jobs.yml and published on the sponsor-data branch. A missing branch
+# or a missing JSON file is fine: the Adzuna site still builds.
 #
 # API budget: 64 Adzuna calls per run (2 countries x 4 areas x 8 industries).
 # Every 2 days = ~960 calls/month, inside Adzuna's default 250/day and 2,500/month.
@@ -41,133 +36,50 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 8
     env:
       HAS_ADZUNA: ${{ secrets.ADZUNA_APP_KEY != '' && secrets.ADZUNA_APP_ID != '' }}
       HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - uses: actions/checkout@v4
 
+      # Runs on every attempt. It fails only when a secret is empty.
+      # On the 11 Dec 2026 run this step was skipped: the old workflow
+      # conditioned it on HAS_ADZUNA != true, so "skipped" meant the
+      # secrets were present and the Adzuna fetch was not blocked.
       - name: Check Adzuna secrets
-        if: ${{ env.HAS_ADZUNA != 'true' }}
         run: |
-          echo "::error::Add repository secrets ADZUNA_APP_ID and ADZUNA_APP_KEY (Settings > Secrets and variables > Actions)."
-          exit 1
+          if [ "$HAS_ADZUNA" != "true" ]; then
+            echo "::error::Add repository secrets ADZUNA_APP_ID and ADZUNA_APP_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "Adzuna secrets are set"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - run: pip install -r requirements.txt
 
-      - name: Restore job DB and sponsor state
+      - name: Restore job DB
         uses: actions/cache/restore@v4
         with:
-          path: |
-            data/jobs.sqlite
-            data/sponsor_cache.json
-            data/sponsor_jobs.json
+          path: data/jobs.sqlite
           key: jobs-data-${{ github.run_id }}
           restore-keys: jobs-data-
 
-      - name: Restore Rust cache (Firecrawl Local)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-firecrawl-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-firecrawl-
-
-      - name: Install Firecrawl Local
-        continue-on-error: true
-        timeout-minutes: 20
-        run: |
-          set +e
-          mkdir -p "$HOME/.cargo/bin"
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.cargo/bin:$PATH"
-          if [ -x "$HOME/.cargo/bin/firecrawl-local" ]; then
-            echo "Using cached firecrawl-local"
-            "$HOME/.cargo/bin/firecrawl-local" --version
-            exit 0
-          fi
-          # firecrawl/firecrawl releases do not publish a firecrawl-local binary.
-          # The crate is on crates.io; cargo install is the supported path.
-          if ! command -v cargo >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
-            source "$HOME/.cargo/env"
-          fi
-          sudo apt-get update -qq && sudo apt-get install -y -qq build-essential pkg-config
-          cargo install firecrawl-local --locked || cargo install firecrawl-local
-          if [ -x "$HOME/.cargo/bin/firecrawl-local" ]; then
-            echo "Installed firecrawl-local"
-            exit 0
-          fi
-          echo "::warning::Firecrawl Local installation failed; sponsor scraping will be skipped"
-          exit 0
-
-      - name: Start Firecrawl Local
-        id: firecrawl
+      - name: Pull sponsor jobs
         continue-on-error: true
         run: |
-          set +e
-          export PATH="$HOME/.cargo/bin:$PATH"
-          READY=false
-          if ! command -v firecrawl-local >/dev/null 2>&1; then
-            echo "::warning::firecrawl-local not available"
-            echo "ready=$READY" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          export FIRECRAWL_CLOUD=off
-          CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || true)"
-          if [ -n "$CHROME" ]; then
-            export FIRECRAWL_CHROME_PATH="$CHROME"
-            echo "Chrome: $CHROME"
+          mkdir -p data
+          if git fetch --depth=1 origin sponsor-data; then
+            git show FETCH_HEAD:data/sponsor_jobs.json > data/sponsor_jobs.json
+            git show FETCH_HEAD:data/sponsor_cache.json > data/sponsor_cache.json
+            echo "Pulled sponsor data from sponsor-data"
           else
-            echo "::warning::Chrome not found; Firecrawl will only fetch static pages"
-          fi
-          # setsid + nohup so the server survives this step exiting.
-          setsid nohup firecrawl-local serve --host 127.0.0.1 --port 3002 > "$RUNNER_TEMP/firecrawl.log" 2>&1 < /dev/null &
-          echo $! > "$RUNNER_TEMP/firecrawl.pid"
-          echo "FIRECRAWL_PID=$(cat "$RUNNER_TEMP/firecrawl.pid")" >> "$GITHUB_ENV"
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:3002/health >/dev/null 2>&1; then
-              echo "Firecrawl Local is ready"
-              READY=true
-              break
-            fi
-            sleep 1
-          done
-          if [ "$READY" != true ]; then
-            echo "::warning::Firecrawl Local did not become healthy"
-            tail -n 80 "$RUNNER_TEMP/firecrawl.log" || true
-          fi
-          echo "ready=$READY" >> "$GITHUB_OUTPUT"
-          exit 0
-
-      - name: Fetch sponsor jobs
-        if: steps.firecrawl.outputs.ready == 'true'
-        continue-on-error: true
-        timeout-minutes: 28
-        env:
-          FIRECRAWL_API_URL: http://127.0.0.1:3002
-          FIRECRAWL_CLOUD: "off"
-        run: |
-          echo "Fetching sponsor jobs (time-boxed to 25 minutes, incremental)..."
-          python scripts/fetch_sponsor_jobs.py --timeout 1500 --firecrawl-url "$FIRECRAWL_API_URL" || echo "::warning::Sponsor job scraping failed; Adzuna refresh will continue"
-
-      - name: Stop Firecrawl Local
-        if: always()
-        run: |
-          if [ -n "${FIRECRAWL_PID:-}" ]; then
-            kill "$FIRECRAWL_PID" 2>/dev/null || true
-          elif [ -f "$RUNNER_TEMP/firecrawl.pid" ]; then
-            kill "$(cat "$RUNNER_TEMP/firecrawl.pid")" 2>/dev/null || true
+            echo "::warning::No sponsor-data branch yet; building without sponsor jobs"
+            exit 1
           fi
 
       - name: Fetch jobs from Adzuna
@@ -180,20 +92,10 @@ jobs:
       - name: Build static site
         run: python scripts/build_site.py
 
-      - name: Ensure sponsor state files exist for the cache
-        if: always()
-        run: |
-          mkdir -p data
-          if [ ! -f data/sponsor_cache.json ]; then echo '{"domains":{},"processed":{}}' > data/sponsor_cache.json; fi
-          if [ ! -f data/sponsor_jobs.json ]; then echo '{"jobs":[]}' > data/sponsor_jobs.json; fi
-
-      - name: Save job DB and sponsor state
+      - name: Save job DB
         uses: actions/cache/save@v4
         with:
-          path: |
-            data/jobs.sqlite
-            data/sponsor_cache.json
-            data/sponsor_jobs.json
+          path: data/jobs.sqlite
           key: jobs-data-${{ github.run_id }}
 
       - name: Deploy to Cloudflare Pages

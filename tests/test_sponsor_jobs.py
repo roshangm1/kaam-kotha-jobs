@@ -1,7 +1,8 @@
 """Extraction, dedupe and site-build tests for the licensed-sponsor feed."""
-import json, sqlite3, sys, unittest
+import json, sqlite3, sys, time, unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -102,6 +103,8 @@ class ExtractTests(unittest.TestCase):
         guesses = sx.domain_candidates("PT Southern Services T/A Ultima Care")
         self.assertTrue(any("ultimacare.co.uk" in url for url in guesses))
         self.assertEqual(sx.known_employer("Care UK Care Services Ltd")["website"], "https://www.careuk.com/")
+        self.assertIsNone(sx.known_employer("4Ever Care UK Ltd"))
+        self.assertIsNone(sx.known_employer("Abbott Diabetes Care UK Limited"))
 
     def test_ats_adapters(self):
         self.assertEqual(sx.workable_slug("https://apply.workable.com/acme-care/j/ABC123"), "acme-care")
@@ -289,16 +292,186 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(len(data["jobs"]), 1)
 
 
+class ShardTests(unittest.TestCase):
+    def test_needs_browser_only_for_empty_shells(self):
+        html = (FIX / "html" / "jobposting.html").read_text()
+        self.assertFalse(fetch.needs_browser(html))
+        self.assertTrue(fetch.needs_browser("<html><body><div id='app'></div></body></html>"))
+        self.assertFalse(fetch.needs_browser("<html><body>" + ("Care assistant role in Slough. " * 40) + "</body></html>"))
+
+    def test_plain_http_jsonld_does_not_start_a_browser(self):
+        html = (FIX / "html" / "jobposting.html").read_text()
+        sponsor = {
+            "name": "Example Care Ltd", "town": "Slough", "sector": "care", "priority": 0,
+        }
+        cache = {
+            "Example Care Ltd": {
+                "website": "https://example-care.example/",
+                "careers_url": "https://example-care.example/jobs/healthcare-assistant-slough",
+            }
+        }
+
+        class Response:
+            text = html
+            url = "https://example-care.example/jobs/healthcare-assistant-slough"
+            status_code = 200
+
+        with patch.object(fetch, "http_get", return_value=Response()):
+            jobs = fetch.scrape_sponsor(sponsor, cache, "http://127.0.0.1:9", 12.71)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["sponsorship"], "yes")
+
+    def test_js_shell_is_skipped_without_a_browser(self):
+        sponsor = {
+            "name": "Example Care Ltd", "town": "Slough", "sector": "care", "priority": 0,
+        }
+        cache = {
+            "Example Care Ltd": {
+                "website": "https://example-care.example/",
+                "careers_url": "https://example-care.example/jobs",
+            }
+        }
+
+        class Response:
+            text = "<html><body><div id='root'></div></body></html>"
+            url = "https://example-care.example/jobs"
+            status_code = 200
+
+        with patch.object(fetch, "http_get", return_value=Response()):
+            jobs = fetch.scrape_sponsor(sponsor, cache, "http://127.0.0.1:9", 12.71)
+        self.assertEqual(jobs, [])
+
+    def test_dead_domains_stay_cached_for_90_days(self):
+        now = 1_700_000_000
+        sponsor = {"name": "Rolling Hearts Care Ltd", "town": "Slough", "sector": "care", "priority": 0}
+        recent = {"Rolling Hearts Care Ltd": {"failed_at": now - 10 * 86400}}
+        self.assertEqual(fetch.select_queue([sponsor], {}, recent, now, None), [])
+        expired = {"Rolling Hearts Care Ltd": {"failed_at": now - 100 * 86400}}
+        queued = fetch.select_queue([sponsor], {}, expired, now, None)
+        self.assertEqual([item["name"] for item in queued], ["Rolling Hearts Care Ltd"])
+        self.assertGreaterEqual(fetch.FAILED_DOMAIN_AFTER, 90 * 86400)
+        self.assertGreaterEqual(fetch.NO_CAREERS_AFTER, 30 * 86400)
+        self.assertGreaterEqual(fetch.EMPTY_AFTER, 30 * 86400)
+        self.assertLessEqual(fetch.SPONSOR_BUDGET, 15)
+
+    def test_missing_careers_stay_cached_for_30_days(self):
+        now = 1_700_000_000
+        sponsor = {"name": "Rolling Hearts Care Ltd", "town": "Slough", "sector": "care", "priority": 0}
+        # The 14-day revisit window has passed, and the careers miss has not.
+        recent = {"Rolling Hearts Care Ltd": {"no_careers_at": now - 40 * 86400}}
+        processed = {"Rolling Hearts Care Ltd": now - 20 * 86400}
+        self.assertEqual(fetch.select_queue([sponsor], processed, recent, now, None), [])
+        expired = {"Rolling Hearts Care Ltd": {"no_careers_at": now - 50 * 86400}}
+        queued = fetch.select_queue([sponsor], processed, expired, now, None)
+        self.assertEqual([item["name"] for item in queued], ["Rolling Hearts Care Ltd"])
+        empty = {"Rolling Hearts Care Ltd": {
+            "website": "https://rolling.example/",
+            "careers_url": "https://rolling.example/jobs",
+            "empty_at": now - 10 * 86400,
+        }}
+        self.assertEqual(fetch.select_queue([sponsor], processed, empty, now, None), [])
+
+    def test_shards_cover_every_sponsor_once(self):
+        names = [f"Care Home {i} Ltd" for i in range(20)]
+        buckets = [[] for _ in range(4)]
+        for name in names:
+            buckets[fetch.shard_index(name, 4)].append(name)
+        self.assertEqual(sorted(name for bucket in buckets for name in bucket), sorted(names))
+        self.assertGreater(sum(1 for bucket in buckets if bucket), 1)
+        self.assertEqual(fetch.shard_index(names[0], 4), fetch.shard_index(names[0], 4))
+
+    def test_merge_shards_keeps_both_sides(self):
+        first = {
+            "fresh": [_job(apply_url="https://a.example/jobs/1", sponsor_name="A Care Ltd", employer="A Care Ltd")],
+            "checked": ["A Care Ltd"],
+            "domains": {"A Care Ltd": {"website": "https://a.example/"}},
+            "processed": {"A Care Ltd": 10},
+        }
+        second = {
+            "fresh": [_job(apply_url="https://b.example/jobs/2", title="Chef", sponsor_name="B Kitchen Ltd", employer="B Kitchen Ltd")],
+            "checked": ["B Kitchen Ltd"],
+            "domains": {"B Kitchen Ltd": {"website": "https://b.example/"}},
+            "processed": {"B Kitchen Ltd": 20},
+        }
+        jobs, domains, processed = fetch.merge_shard_payloads([], {}, {}, [first, second], NOW)
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(domains["A Care Ltd"]["website"], "https://a.example/")
+        self.assertEqual(processed["B Kitchen Ltd"], 20)
+
+    def test_async_in_flight_and_per_host_cap(self):
+        import asyncio
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                time.sleep(0.1)
+                body = b"ok"
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                return
+
+        servers = []
+        for _ in range(8):
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            servers.append(server)
+        try:
+            urls = [f"http://127.0.0.1:{server.server_address[1]}/page" for server in servers]
+
+            async def timed(in_flight, per_host, targets):
+                client = fetch.Client(in_flight=in_flight, per_host=per_host, timeout=8)
+                try:
+                    started = time.perf_counter()
+                    await asyncio.gather(*[client.get(url) for url in targets])
+                    return time.perf_counter() - started
+                finally:
+                    await client.close()
+
+            # Eight hosts at once. Each call is robots.txt then the page, so
+            # about 0.2s when they overlap, and 1.6s if they were one by one.
+            wide = asyncio.run(timed(8, 2, urls))
+            # Six calls to one host. Two at a time means three page waves
+            # after the shared robots fetch: at least 0.4s.
+            narrow = asyncio.run(timed(8, 2, [urls[0]] * 6))
+            print(f"\nasync wide={wide:.3f}s narrow={narrow:.3f}s")
+            self.assertLess(wide, 0.9)
+            self.assertGreater(narrow, 0.35)
+        finally:
+            for server in servers:
+                server.shutdown()
+
+
 class WorkflowTests(unittest.TestCase):
-    def test_actions_runs_firecrawl_before_build(self):
-        text = (ROOT / ".github" / "workflows" / "refresh-jobs.yml").read_text()
-        self.assertIn("firecrawl-local serve --host 127.0.0.1 --port 3002", text)
-        self.assertIn("FIRECRAWL_CLOUD", text)
-        self.assertIn("fetch_sponsor_jobs.py", text)
-        self.assertIn("sponsor_jobs.json", text)
-        self.assertLess(text.index("fetch_sponsor_jobs.py"), text.index("build_site.py"))
-        self.assertLess(text.index("fetch_sponsor_jobs.py"), text.index("fetch_jobs.py"))
-        self.assertIn("continue-on-error: true", text)
+    def test_scrape_is_its_own_workflow(self):
+        refresh = (ROOT / ".github" / "workflows" / "refresh-jobs.yml").read_text()
+        sponsor = (ROOT / ".github" / "workflows" / "sponsor-jobs.yml").read_text()
+        self.assertNotIn("firecrawl", refresh.lower())
+        self.assertNotIn("cargo install", refresh)
+        self.assertNotIn("contents: write", refresh)
+        self.assertIn("contents: read", refresh)
+        self.assertIn("origin sponsor-data", refresh)
+        self.assertIn("continue-on-error: true", refresh)
+        self.assertLess(refresh.index("sponsor-data"), refresh.index("fetch_jobs.py"))
+        self.assertLess(refresh.index("fetch_jobs.py"), refresh.index("build_site.py"))
+        self.assertIn("group: sponsor-jobs", sponsor)
+        self.assertNotIn("firecrawl", sponsor.lower())
+        self.assertNotIn("cargo", sponsor)
+        self.assertIn("shard: [0, 1, 2, 3]", sponsor)
+        self.assertIn("--concurrency 48", sponsor)
+        self.assertIn('timeout_seconds || \'300\'', sponsor)
+        self.assertIn("timeout-minutes: 7", sponsor)
+        self.assertIn("timeout-minutes: 2", sponsor)
+        self.assertIn("HEAD:sponsor-data", sponsor)
+        self.assertIn("timeout-minutes: 8", refresh)
+        self.assertNotIn("timeout-minutes: 20", refresh)
+        self.assertIn("workflow run refresh-jobs.yml --ref main", sponsor)
+        self.assertEqual(sponsor.count("contents: write\n"), 1)
+        self.assertIn("permissions:\n  contents: read", sponsor)
         robots = (ROOT / "site" / "robots.txt").read_text()
         self.assertIn("Sitemap: https://jobs.kaamkotha.com/sitemap.xml", robots)
         worker = (ROOT / "site" / "_worker.js").read_text()
