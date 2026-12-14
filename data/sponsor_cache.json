@@ -13,6 +13,124 @@
    "via": "known",
    "name": "Care UK Care Services Ltd",
    "no_careers_at": null
+  },
+  "ISH Healthcare Ltd": {
+   "website": null,
+   "failed_at": 1797278224.7632728,
+   "dead_hosts": {
+    "https://www.ishhealthcare.co.uk/": 1797278224.7632728,
+    "https://ishhealthcare.co.uk/": 1797278224.7632728,
+    "https://www.ishhealthcare.com/": 1797278224.7632728,
+    "https://ishhealthcare.com/": 1797278224.7632728,
+    "https://www.ish-healthcare.co.uk/": 1797278224.7632728,
+    "https://ish-healthcare.co.uk/": 1797278224.7632728,
+    "https://www.ish-healthcare.com/": 1797278224.7632728,
+    "https://ish-healthcare.com/": 1797278224.7632728
+   }
+  },
+  "St Edmunds Care Ltd": {
+   "website": "https://www.stedmundscare.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.stedmundscare.co.uk/": 1797278224.7634494,
+    "https://stedmundscare.co.uk/": 1797278224.7634494,
+    "https://www.st-edmunds-care.co.uk/": 1797278224.7634494,
+    "https://st-edmunds-care.co.uk/": 1797278224.7634494,
+    "https://www.st-edmunds-care.com/": 1797278224.7634494,
+    "https://st-edmunds-care.com/": 1797278224.7634494
+   },
+   "name": "St Edmunds Care Ltd",
+   "careers_url": "https://www.stedmundscare.com/recruitment",
+   "no_careers_at": null,
+   "empty_at": 1797278224.7634494
+  },
+  "Laxmi Healthcare Ltd": {
+   "website": "https://www.laxmihealthcare.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.laxmihealthcare.co.uk/": 1797278226.4439821,
+    "https://laxmihealthcare.co.uk/": 1797278226.4439821,
+    "https://www.laxmi-healthcare.co.uk/": 1797278226.4439821,
+    "https://laxmi-healthcare.co.uk/": 1797278226.4439821,
+    "https://www.laxmi-healthcare.com/": 1797278226.4439821,
+    "https://laxmi-healthcare.com/": 1797278226.4439821
+   },
+   "name": "Laxmi Healthcare Ltd",
+   "careers_url": null,
+   "no_careers_at": 1797278226.4439821
+  },
+  "Axcel Hospitality (Edinburgh) Limited T/A Voco Edinburgh Haymarket": {
+   "website": null,
+   "failed_at": 1797278226.4437487,
+   "dead_hosts": {
+    "https://www.vocoedinburghhaymarket.co.uk/": 1797278226.4437487,
+    "https://vocoedinburghhaymarket.co.uk/": 1797278226.4437487,
+    "https://www.vocoedinburghhaymarket.com/": 1797278226.4437487,
+    "https://vocoedinburghhaymarket.com/": 1797278226.4437487,
+    "https://www.voco-edinburgh-haymarket.co.uk/": 1797278226.4437487,
+    "https://voco-edinburgh-haymarket.co.uk/": 1797278226.4437487,
+    "https://www.voco-edinburgh-haymarket.com/": 1797278226.4437487,
+    "https://voco-edinburgh-haymarket.com/": 1797278226.4437487
+   }
+  },
+  "Sycamore Care Ltd": {
+   "website": "https://www.sycamorecare.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.sycamorecare.com/": 1797278226.4443839,
+    "https://sycamorecare.com/": 1797278226.4443839,
+    "https://www.sycamore-care.co.uk/": 1797278226.4443839,
+    "https://sycamore-care.co.uk/": 1797278226.4443839,
+    "https://www.sycamore-care.com/": 1797278226.4443839,
+    "https://sycamore-care.com/": 1797278226.4443839
+   },
+   "name": "Sycamore Care Ltd",
+   "careers_url": "https://sycamorecare.co.uk/vacancies/",
+   "no_careers_at": null,
+   "empty_at": 1797278226.4443839
+  },
+  "Axcel Hospitality (Inverness) Limited T/A River Ness Hotel": {
+   "website": null,
+   "failed_at": 1797278235.2332928,
+   "dead_hosts": {
+    "https://www.rivernesshotel.co.uk/": 1797278235.2332928,
+    "https://rivernesshotel.co.uk/": 1797278235.2332928,
+    "https://www.rivernesshotel.com/": 1797278235.2332928,
+    "https://rivernesshotel.com/": 1797278235.2332928,
+    "https://www.river-ness-hotel.co.uk/": 1797278235.2332928,
+    "https://river-ness-hotel.co.uk/": 1797278235.2332928,
+    "https://www.river-ness-hotel.com/": 1797278235.2332928,
+    "https://river-ness-hotel.com/": 1797278235.2332928
+   }
+  },
+  "SH Healthcare Partners Limited": {
+   "website": null,
+   "failed_at": 1797278227.041235,
+   "dead_hosts": {
+    "https://www.shhealthcarepartners.co.uk/": 1797278227.041235,
+    "https://shhealthcarepartners.co.uk/": 1797278227.041235,
+    "https://www.shhealthcarepartners.com/": 1797278227.041235,
+    "https://shhealthcarepartners.com/": 1797278227.041235,
+    "https://www.sh-healthcare-partners.co.uk/": 1797278227.041235,
+    "https://sh-healthcare-partners.co.uk/": 1797278227.041235,
+    "https://www.sh-healthcare-partners.com/": 1797278227.041235,
+    "https://sh-healthcare-partners.com/": 1797278227.041235
+   }
+  },
+  "Plus Care Services Ltd": {
+   "website": "https://www.pluscareservices.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.pluscareservices.com/": 1797278227.040968,
+    "https://pluscareservices.com/": 1797278227.040968,
+    "https://www.plus-care-services.co.uk/": 1797278227.040968,
+    "https://plus-care-services.co.uk/": 1797278227.040968,
+    "https://www.plus-care-services.com/": 1797278227.040968,
+    "https://plus-care-services.com/": 1797278227.040968
+   },
+   "name": "Plus Care Services Ltd",
+   "careers_url": null,
+   "no_careers_at": 1797278227.040968
   }
  },
  "processed": {
@@ -13281,7 +13399,15 @@
   "ricos  restaurant ltd": 1797101382.7607174,
   "sabres cornwall limited t/a The Cornish Arms Inn": 1797101382.7607577,
   "sunrise hospitality ltd": 1797101382.7607942,
-  "the Street Cafe (St Abans) Ltd": 1797101382.760826
+  "the Street Cafe (St Abans) Ltd": 1797101382.760826,
+  "ISH Healthcare Ltd": 1797278225.1871085,
+  "St Edmunds Care Ltd": 1797278235.2210855,
+  "Axcel Hospitality (Edinburgh) Limited T/A Voco Edinburgh Haymarket": 1797278226.727477,
+  "Laxmi Healthcare Ltd": 1797278231.5113833,
+  "Sycamore Care Ltd": 1797278235.2707722,
+  "Axcel Hospitality (Inverness) Limited T/A River Ness Hotel": 1797278243.3339376,
+  "SH Healthcare Partners Limited": 1797278227.7806773,
+  "Plus Care Services Ltd": 1797278231.115488
  },
- "last_updated": "2026-12-13T18:19:12+00:00"
+ "last_updated": "2026-12-14T19:57:38+00:00"
 }
