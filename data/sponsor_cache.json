@@ -131,6 +131,64 @@
    "name": "Plus Care Services Ltd",
    "careers_url": null,
    "no_careers_at": 1797278227.040968
+  },
+  "WOMBWELL CONVENIENCE STORE LIMITED": {
+   "website": null,
+   "failed_at": 1797378204.328958,
+   "dead_hosts": {
+    "https://www.wombwellconveniencestore.co.uk/": 1797378204.328958,
+    "https://wombwellconveniencestore.co.uk/": 1797378204.328958,
+    "https://www.wombwellconveniencestore.com/": 1797378204.328958,
+    "https://wombwellconveniencestore.com/": 1797378204.328958,
+    "https://www.wombwell-convenience-store.co.uk/": 1797378204.328958,
+    "https://wombwell-convenience-store.co.uk/": 1797378204.328958,
+    "https://www.wombwell-convenience-store.com/": 1797378204.328958,
+    "https://wombwell-convenience-store.com/": 1797378204.328958
+   }
+  },
+  "Care Expertise Group Limited": {
+   "website": null,
+   "failed_at": 1797378204.328692,
+   "dead_hosts": {
+    "https://www.careexpertisegroup.co.uk/": 1797378204.328692,
+    "https://careexpertisegroup.co.uk/": 1797378204.328692,
+    "https://www.careexpertisegroup.com/": 1797378204.328692,
+    "https://careexpertisegroup.com/": 1797378204.328692,
+    "https://www.care-expertise-group.co.uk/": 1797378204.328692,
+    "https://care-expertise-group.co.uk/": 1797378204.328692,
+    "https://www.care-expertise-group.com/": 1797378204.328692,
+    "https://care-expertise-group.com/": 1797378204.328692
+   }
+  },
+  "Spring Valley Childrens Care Home Ltd": {
+   "website": null,
+   "failed_at": 1797378206.49673,
+   "dead_hosts": {
+    "https://www.springvalleychildrenscarehome.co.uk/": 1797378206.49673,
+    "https://springvalleychildrenscarehome.co.uk/": 1797378206.49673,
+    "https://www.springvalleychildrenscarehome.com/": 1797378206.49673,
+    "https://springvalleychildrenscarehome.com/": 1797378206.49673,
+    "https://www.spring-valley-childrens-care-home.co.uk/": 1797378206.49673,
+    "https://spring-valley-childrens-care-home.co.uk/": 1797378206.49673,
+    "https://www.spring-valley-childrens-care-home.com/": 1797378206.49673,
+    "https://spring-valley-childrens-care-home.com/": 1797378206.49673
+   }
+  },
+  "SIMPLE CARE CONNECT LIMITED": {
+   "website": "https://www.simplecareconnect.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.simplecareconnect.com/": 1797378206.5867953,
+    "https://simplecareconnect.com/": 1797378206.5867953,
+    "https://www.simple-care-connect.co.uk/": 1797378206.5867953,
+    "https://simple-care-connect.co.uk/": 1797378206.5867953,
+    "https://www.simple-care-connect.com/": 1797378206.5867953,
+    "https://simple-care-connect.com/": 1797378206.5867953
+   },
+   "name": "SIMPLE CARE CONNECT LIMITED",
+   "careers_url": "https://www.simplecareconnect.co.uk/latest-jobs",
+   "no_careers_at": null,
+   "empty_at": 1797378206.5867953
   }
  },
  "processed": {
@@ -13407,7 +13465,11 @@
   "Sycamore Care Ltd": 1797278235.2707722,
   "Axcel Hospitality (Inverness) Limited T/A River Ness Hotel": 1797278243.3339376,
   "SH Healthcare Partners Limited": 1797278227.7806773,
-  "Plus Care Services Ltd": 1797278231.115488
+  "Plus Care Services Ltd": 1797278231.115488,
+  "WOMBWELL CONVENIENCE STORE LIMITED": 1797378204.5302117,
+  "Care Expertise Group Limited": 1797378205.8202443,
+  "Spring Valley Childrens Care Home Ltd": 1797378206.6490068,
+  "SIMPLE CARE CONNECT LIMITED": 1797378207.595741
  },
- "last_updated": "2026-12-14T19:57:38+00:00"
+ "last_updated": "2026-12-15T23:43:42+00:00"
 }
