@@ -189,6 +189,119 @@
    "careers_url": "https://www.simplecareconnect.co.uk/latest-jobs",
    "no_careers_at": null,
    "empty_at": 1797378206.5867953
+  },
+  "GANESHA CONVENIENCE LTD": {
+   "website": null,
+   "failed_at": 1797432417.5625482,
+   "dead_hosts": {
+    "https://www.ganeshaconvenience.co.uk/": 1797432417.5625482,
+    "https://ganeshaconvenience.co.uk/": 1797432417.5625482,
+    "https://www.ganeshaconvenience.com/": 1797432417.5625482,
+    "https://ganeshaconvenience.com/": 1797432417.5625482,
+    "https://www.ganesha-convenience.co.uk/": 1797432417.5625482,
+    "https://ganesha-convenience.co.uk/": 1797432417.5625482,
+    "https://www.ganesha-convenience.com/": 1797432417.5625482,
+    "https://ganesha-convenience.com/": 1797432417.5625482
+   }
+  },
+  "Headway Care Services Ltd": {
+   "website": "https://www.headwaycareservices.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.headwaycareservices.co.uk/": 1797432420.6029093,
+    "https://headwaycareservices.co.uk/": 1797432420.6029093,
+    "https://www.headway-care-services.co.uk/": 1797432420.6029093,
+    "https://headway-care-services.co.uk/": 1797432420.6029093,
+    "https://www.headway-care-services.com/": 1797432420.6029093,
+    "https://headway-care-services.com/": 1797432420.6029093
+   },
+   "name": "Headway Care Services Ltd",
+   "careers_url": "https://www.headwaycareservices.com/careers",
+   "no_careers_at": null,
+   "empty_at": 1797432420.6029093
+  },
+  "Green Dragon Inn Ltd": {
+   "website": "https://www.greendragoninn.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.greendragoninn.co.uk/": 1797432420.6023703,
+    "https://greendragoninn.co.uk/": 1797432420.6023703,
+    "https://www.green-dragon-inn.com/": 1797432420.6023703,
+    "https://green-dragon-inn.com/": 1797432420.6023703
+   },
+   "name": "Green Dragon Inn Ltd",
+   "careers_url": null,
+   "no_careers_at": 1797432420.6023703
+  },
+  "The Lamb Inn Crawley Limited": {
+   "website": null,
+   "failed_at": 1797432420.6029596,
+   "dead_hosts": {
+    "https://www.lambinncrawley.co.uk/": 1797432420.6029596,
+    "https://lambinncrawley.co.uk/": 1797432420.6029596,
+    "https://www.lambinncrawley.com/": 1797432420.6029596,
+    "https://lambinncrawley.com/": 1797432420.6029596,
+    "https://www.lamb-inn-crawley.co.uk/": 1797432420.6029596,
+    "https://lamb-inn-crawley.co.uk/": 1797432420.6029596,
+    "https://www.lamb-inn-crawley.com/": 1797432420.6029596,
+    "https://lamb-inn-crawley.com/": 1797432420.6029596
+   }
+  },
+  "Axcel Hospitality (Exmouth) Limited": {
+   "website": null,
+   "failed_at": 1797432420.6021068,
+   "dead_hosts": {
+    "https://www.axcelhospitalityexmouth.co.uk/": 1797432420.6021068,
+    "https://axcelhospitalityexmouth.co.uk/": 1797432420.6021068,
+    "https://www.axcelhospitalityexmouth.com/": 1797432420.6021068,
+    "https://axcelhospitalityexmouth.com/": 1797432420.6021068,
+    "https://www.axcel-hospitality-exmouth.co.uk/": 1797432420.6021068,
+    "https://axcel-hospitality-exmouth.co.uk/": 1797432420.6021068,
+    "https://www.axcel-hospitality-exmouth.com/": 1797432420.6021068,
+    "https://axcel-hospitality-exmouth.com/": 1797432420.6021068
+   }
+  },
+  "Cumbernauld Retail Ltd": {
+   "website": null,
+   "failed_at": 1797432431.1583688,
+   "dead_hosts": {
+    "https://www.cumbernauldretail.co.uk/": 1797432431.1583688,
+    "https://cumbernauldretail.co.uk/": 1797432431.1583688,
+    "https://www.cumbernauldretail.com/": 1797432431.1583688,
+    "https://cumbernauldretail.com/": 1797432431.1583688,
+    "https://www.cumbernauld-retail.co.uk/": 1797432431.1583688,
+    "https://cumbernauld-retail.co.uk/": 1797432431.1583688,
+    "https://www.cumbernauld-retail.com/": 1797432431.1583688,
+    "https://cumbernauld-retail.com/": 1797432431.1583688
+   }
+  },
+  "Camden Residential Care Home": {
+   "website": null,
+   "failed_at": 1797432431.1581812,
+   "dead_hosts": {
+    "https://www.camdenresidentialcarehome.co.uk/": 1797432431.1581812,
+    "https://camdenresidentialcarehome.co.uk/": 1797432431.1581812,
+    "https://www.camdenresidentialcarehome.com/": 1797432431.1581812,
+    "https://camdenresidentialcarehome.com/": 1797432431.1581812,
+    "https://www.camden-residential-care-home.co.uk/": 1797432431.1581812,
+    "https://camden-residential-care-home.co.uk/": 1797432431.1581812,
+    "https://www.camden-residential-care-home.com/": 1797432431.1581812,
+    "https://camden-residential-care-home.com/": 1797432431.1581812
+   }
+  },
+  "SC Hospitality Limited T/A Slim Chickens": {
+   "website": "https://www.slimchickens.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.slim-chickens.co.uk/": 1797432431.1587274,
+    "https://slim-chickens.co.uk/": 1797432431.1587274,
+    "https://www.slim-chickens.com/": 1797432431.1587274,
+    "https://slim-chickens.com/": 1797432431.1587274
+   },
+   "name": "SC Hospitality Limited T/A Slim Chickens",
+   "careers_url": "https://www.slimchickens.co.uk/careers",
+   "no_careers_at": null,
+   "empty_at": 1797432431.1587274
   }
  },
  "processed": {
@@ -13469,7 +13582,15 @@
   "WOMBWELL CONVENIENCE STORE LIMITED": 1797378204.5302117,
   "Care Expertise Group Limited": 1797378205.8202443,
   "Spring Valley Childrens Care Home Ltd": 1797378206.6490068,
-  "SIMPLE CARE CONNECT LIMITED": 1797378207.595741
+  "SIMPLE CARE CONNECT LIMITED": 1797378207.595741,
+  "GANESHA CONVENIENCE LTD": 1797432417.71815,
+  "Axcel Hospitality (Exmouth) Limited": 1797432420.9527283,
+  "The Lamb Inn Crawley Limited": 1797432421.0630393,
+  "Headway Care Services Ltd": 1797432421.8070009,
+  "Green Dragon Inn Ltd": 1797432425.903984,
+  "Camden Residential Care Home": 1797432431.2943056,
+  "Cumbernauld Retail Ltd": 1797432431.3189008,
+  "SC Hospitality Limited T/A Slim Chickens": 1797432433.3642237
  },
- "last_updated": "2026-12-15T23:43:42+00:00"
+ "last_updated": "2026-12-16T14:47:32+00:00"
 }
