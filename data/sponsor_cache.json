@@ -302,6 +302,135 @@
    "careers_url": "https://www.slimchickens.co.uk/careers",
    "no_careers_at": null,
    "empty_at": 1797432431.1587274
+  },
+  "www.unique-homecare.co.uk": {
+   "website": null,
+   "failed_at": 1797503043.3311386,
+   "dead_hosts": {
+    "https://www.wwwuniquehomecareco.co.uk/": 1797503043.3311386,
+    "https://wwwuniquehomecareco.co.uk/": 1797503043.3311386,
+    "https://www.wwwuniquehomecareco.com/": 1797503043.3311386,
+    "https://wwwuniquehomecareco.com/": 1797503043.3311386,
+    "https://www.www-unique-homecare-co.co.uk/": 1797503043.3311386,
+    "https://www-unique-homecare-co.co.uk/": 1797503043.3311386,
+    "https://www.www-unique-homecare-co.com/": 1797503043.3311386,
+    "https://www-unique-homecare-co.com/": 1797503043.3311386
+   }
+  },
+  "Teme Care Limited T/A Teme Court Residential Care Home": {
+   "website": null,
+   "failed_at": 1797503043.3310683,
+   "dead_hosts": {
+    "https://www.temecourtresidentialcarehome.co.uk/": 1797503043.3310683,
+    "https://temecourtresidentialcarehome.co.uk/": 1797503043.3310683,
+    "https://www.temecourtresidentialcarehome.com/": 1797503043.3310683,
+    "https://temecourtresidentialcarehome.com/": 1797503043.3310683,
+    "https://www.teme-court-residential-care-home.co.uk/": 1797503043.3310683,
+    "https://teme-court-residential-care-home.co.uk/": 1797503043.3310683,
+    "https://www.teme-court-residential-care-home.com/": 1797503043.3310683,
+    "https://teme-court-residential-care-home.com/": 1797503043.3310683
+   }
+  },
+  "STARSAFE CARE LIMITED": {
+   "website": null,
+   "failed_at": 1797503043.330473,
+   "dead_hosts": {
+    "https://www.starsafecare.co.uk/": 1797503043.330473,
+    "https://starsafecare.co.uk/": 1797503043.330473,
+    "https://www.starsafecare.com/": 1797503043.330473,
+    "https://starsafecare.com/": 1797503043.330473,
+    "https://www.starsafe-care.co.uk/": 1797503043.330473,
+    "https://starsafe-care.co.uk/": 1797503043.330473,
+    "https://www.starsafe-care.com/": 1797503043.330473,
+    "https://starsafe-care.com/": 1797503043.330473
+   }
+  },
+  "KABOD CARE GROUP": {
+   "website": "https://www.kabodcaregroup.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.kabodcaregroup.co.uk/": 1797503043.3301628,
+    "https://kabodcaregroup.co.uk/": 1797503043.3301628,
+    "https://kabodcaregroup.com/": 1797503043.3301628,
+    "https://www.kabod-care-group.co.uk/": 1797503043.3301628,
+    "https://kabod-care-group.co.uk/": 1797503043.3301628,
+    "https://www.kabod-care-group.com/": 1797503043.3301628,
+    "https://kabod-care-group.com/": 1797503043.3301628
+   },
+   "name": "KABOD CARE GROUP",
+   "careers_url": null,
+   "no_careers_at": 1797503043.3301628
+  },
+  "MCD MANUFACTURING & LOGISTICS LTD": {
+   "website": null,
+   "failed_at": 1797503041.8470469,
+   "dead_hosts": {
+    "https://www.mcdmanufacturinglogistics.co.uk/": 1797503041.8470469,
+    "https://mcdmanufacturinglogistics.co.uk/": 1797503041.8470469,
+    "https://www.mcdmanufacturinglogistics.com/": 1797503041.8470469,
+    "https://mcdmanufacturinglogistics.com/": 1797503041.8470469,
+    "https://www.mcd-manufacturing-logistics.co.uk/": 1797503041.8470469,
+    "https://mcd-manufacturing-logistics.co.uk/": 1797503041.8470469,
+    "https://www.mcd-manufacturing-logistics.com/": 1797503041.8470469,
+    "https://mcd-manufacturing-logistics.com/": 1797503041.8470469
+   }
+  },
+  "Global Security Dogs Ltd": {
+   "website": null,
+   "failed_at": 1797503041.8467126,
+   "dead_hosts": {
+    "https://www.globalsecuritydogs.co.uk/": 1797503041.8467126,
+    "https://globalsecuritydogs.co.uk/": 1797503041.8467126,
+    "https://www.globalsecuritydogs.com/": 1797503041.8467126,
+    "https://globalsecuritydogs.com/": 1797503041.8467126,
+    "https://www.global-security-dogs.co.uk/": 1797503041.8467126,
+    "https://global-security-dogs.co.uk/": 1797503041.8467126,
+    "https://www.global-security-dogs.com/": 1797503041.8467126,
+    "https://global-security-dogs.com/": 1797503041.8467126
+   }
+  },
+  "Forward Community Care Ltd": {
+   "website": "https://forwardcommunitycare.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.forwardcommunitycare.com/": 1797503041.846502,
+    "https://forwardcommunitycare.com/": 1797503041.846502,
+    "https://www.forward-community-care.co.uk/": 1797503041.846502,
+    "https://forward-community-care.co.uk/": 1797503041.846502,
+    "https://www.forward-community-care.com/": 1797503041.846502,
+    "https://forward-community-care.com/": 1797503041.846502
+   },
+   "name": "Forward Community Care Ltd",
+   "careers_url": null,
+   "no_careers_at": 1797503041.846502
+  },
+  "Meadow Brooks Care Limited": {
+   "website": null,
+   "failed_at": 1797503041.8470864,
+   "dead_hosts": {
+    "https://www.meadowbrookscare.co.uk/": 1797503041.8470864,
+    "https://meadowbrookscare.co.uk/": 1797503041.8470864,
+    "https://www.meadowbrookscare.com/": 1797503041.8470864,
+    "https://meadowbrookscare.com/": 1797503041.8470864,
+    "https://www.meadow-brooks-care.co.uk/": 1797503041.8470864,
+    "https://meadow-brooks-care.co.uk/": 1797503041.8470864,
+    "https://www.meadow-brooks-care.com/": 1797503041.8470864,
+    "https://meadow-brooks-care.com/": 1797503041.8470864
+   }
+  },
+  "PRAMUKH DENTAL CARE LIMITED": {
+   "website": null,
+   "failed_at": 1797503054.5168877,
+   "dead_hosts": {
+    "https://www.pramukhdentalcare.co.uk/": 1797503054.5168877,
+    "https://pramukhdentalcare.co.uk/": 1797503054.5168877,
+    "https://www.pramukhdentalcare.com/": 1797503054.5168877,
+    "https://pramukhdentalcare.com/": 1797503054.5168877,
+    "https://www.pramukh-dental-care.co.uk/": 1797503054.5168877,
+    "https://pramukh-dental-care.co.uk/": 1797503054.5168877,
+    "https://www.pramukh-dental-care.com/": 1797503054.5168877,
+    "https://pramukh-dental-care.com/": 1797503054.5168877
+   }
   }
  },
  "processed": {
@@ -13590,7 +13719,16 @@
   "Green Dragon Inn Ltd": 1797432425.903984,
   "Camden Residential Care Home": 1797432431.2943056,
   "Cumbernauld Retail Ltd": 1797432431.3189008,
-  "SC Hospitality Limited T/A Slim Chickens": 1797432433.3642237
+  "SC Hospitality Limited T/A Slim Chickens": 1797432433.3642237,
+  "www.unique-homecare.co.uk": 1797503043.8196156,
+  "Teme Care Limited T/A Teme Court Residential Care Home": 1797503043.8572485,
+  "STARSAFE CARE LIMITED": 1797503047.922404,
+  "KABOD CARE GROUP": 1797503052.4117599,
+  "MCD MANUFACTURING & LOGISTICS LTD": 1797503042.1964564,
+  "Meadow Brooks Care Limited": 1797503042.2251456,
+  "Global Security Dogs Ltd": 1797503042.4241848,
+  "Forward Community Care Ltd": 1797503042.856748,
+  "PRAMUKH DENTAL CARE LIMITED": 1797503054.661814
  },
- "last_updated": "2026-12-16T14:47:32+00:00"
+ "last_updated": "2026-12-17T10:25:30+00:00"
 }
