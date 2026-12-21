@@ -560,6 +560,133 @@
     "https://www.axcel-hospitality-lansdown.com/": 1797587920.901842,
     "https://axcel-hospitality-lansdown.com/": 1797587920.901842
    }
+  },
+  "Eurosat Distribution Limited": {
+   "website": null,
+   "failed_at": 1797851090.0184195,
+   "dead_hosts": {
+    "https://www.eurosatdistribution.co.uk/": 1797851090.0184195,
+    "https://eurosatdistribution.co.uk/": 1797851090.0184195,
+    "https://www.eurosatdistribution.com/": 1797851090.0184195,
+    "https://eurosatdistribution.com/": 1797851090.0184195,
+    "https://www.eurosat-distribution.co.uk/": 1797851090.0184195,
+    "https://eurosat-distribution.co.uk/": 1797851090.0184195,
+    "https://www.eurosat-distribution.com/": 1797851090.0184195,
+    "https://eurosat-distribution.com/": 1797851090.0184195
+   }
+  },
+  "Northern Counties Eventide Care Home": {
+   "website": null,
+   "failed_at": 1797851089.4890103,
+   "dead_hosts": {
+    "https://www.northerncountieseventidecarehome.co.uk/": 1797851089.4890103,
+    "https://northerncountieseventidecarehome.co.uk/": 1797851089.4890103,
+    "https://www.northerncountieseventidecarehome.com/": 1797851089.4890103,
+    "https://northerncountieseventidecarehome.com/": 1797851089.4890103,
+    "https://www.northern-counties-eventide-care-home.co.uk/": 1797851089.4890103,
+    "https://northern-counties-eventide-care-home.co.uk/": 1797851089.4890103,
+    "https://www.northern-counties-eventide-care-home.com/": 1797851089.4890103,
+    "https://northern-counties-eventide-care-home.com/": 1797851089.4890103
+   }
+  },
+  "SIMS CHILDCARE LTD TA Chigwell Day Care and Pre School": {
+   "website": null,
+   "failed_at": 1797851089.4893403,
+   "dead_hosts": {
+    "https://www.simschildcaretachigwelldaycarepreschool.co.uk/": 1797851089.4893403,
+    "https://simschildcaretachigwelldaycarepreschool.co.uk/": 1797851089.4893403,
+    "https://www.simschildcaretachigwelldaycarepreschool.com/": 1797851089.4893403,
+    "https://simschildcaretachigwelldaycarepreschool.com/": 1797851089.4893403,
+    "https://www.sims-childcare-ta-chigwell-day-care-pre-school.co.uk/": 1797851089.4893403,
+    "https://sims-childcare-ta-chigwell-day-care-pre-school.co.uk/": 1797851089.4893403,
+    "https://www.sims-childcare-ta-chigwell-day-care-pre-school.com/": 1797851089.4893403,
+    "https://sims-childcare-ta-chigwell-day-care-pre-school.com/": 1797851089.4893403
+   }
+  },
+  "FHA Security Ltd": {
+   "website": "https://www.fhasecurity.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.fha-security.co.uk/": 1797851089.488819,
+    "https://fha-security.co.uk/": 1797851089.488819,
+    "https://www.fha-security.com/": 1797851089.488819,
+    "https://fha-security.com/": 1797851089.488819
+   },
+   "name": "FHA Security Ltd",
+   "careers_url": "https://fhasecurity.co.uk/jobs/",
+   "no_careers_at": null,
+   "empty_at": 1797851089.488819
+  },
+  "Singhawali Food Limited T/A Yaduvanshi Authentic Indian Restaurant, Comely Bank": {
+   "website": null,
+   "failed_at": 1797851091.8160102,
+   "dead_hosts": {
+    "https://www.yaduvanshiauthenticindianrestaurantcomelybank.co.uk/": 1797851091.8160102,
+    "https://yaduvanshiauthenticindianrestaurantcomelybank.co.uk/": 1797851091.8160102,
+    "https://www.yaduvanshiauthenticindianrestaurantcomelybank.com/": 1797851091.8160102,
+    "https://yaduvanshiauthenticindianrestaurantcomelybank.com/": 1797851091.8160102,
+    "https://www.yaduvanshi-authentic-indian-restaurant-comely-bank.co.uk/": 1797851091.8160102,
+    "https://yaduvanshi-authentic-indian-restaurant-comely-bank.co.uk/": 1797851091.8160102,
+    "https://www.yaduvanshi-authentic-indian-restaurant-comely-bank.com/": 1797851091.8160102,
+    "https://yaduvanshi-authentic-indian-restaurant-comely-bank.com/": 1797851091.8160102
+   }
+  },
+  "Vegas Hotel Limited T/A OYO Vegas Hotel": {
+   "website": null,
+   "failed_at": 1797851091.8163977,
+   "dead_hosts": {
+    "https://www.oyovegashotel.co.uk/": 1797851091.8163977,
+    "https://oyovegashotel.co.uk/": 1797851091.8163977,
+    "https://www.oyovegashotel.com/": 1797851091.8163977,
+    "https://oyovegashotel.com/": 1797851091.8163977,
+    "https://www.oyo-vegas-hotel.co.uk/": 1797851091.8163977,
+    "https://oyo-vegas-hotel.co.uk/": 1797851091.8163977,
+    "https://www.oyo-vegas-hotel.com/": 1797851091.8163977,
+    "https://oyo-vegas-hotel.com/": 1797851091.8163977
+   }
+  },
+  "Inclusive Care Support Limited": {
+   "website": "https://www.inclusivecaresupport.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.inclusive-care-support.co.uk/": 1797851091.8158095,
+    "https://inclusive-care-support.co.uk/": 1797851091.8158095,
+    "https://www.inclusive-care-support.com/": 1797851091.8158095,
+    "https://inclusive-care-support.com/": 1797851091.8158095
+   },
+   "name": "Inclusive Care Support Limited",
+   "careers_url": "https://www.inclusivecaresupport.co.uk/Team.aspx",
+   "no_careers_at": null,
+   "empty_at": 1797851091.8158095
+  },
+  "EMERTON HOTELS LIMITED T/A APOLLO HOTEL": {
+   "website": null,
+   "failed_at": 1797851090.1199987,
+   "dead_hosts": {
+    "https://www.apollohotel.co.uk/": 1797851090.1199987,
+    "https://apollohotel.co.uk/": 1797851090.1199987,
+    "https://www.apollohotel.com/": 1797851090.1199987,
+    "https://apollohotel.com/": 1797851090.1199987,
+    "https://www.apollo-hotel.co.uk/": 1797851090.1199987,
+    "https://apollo-hotel.co.uk/": 1797851090.1199987,
+    "https://www.apollo-hotel.com/": 1797851090.1199987,
+    "https://apollo-hotel.com/": 1797851090.1199987
+   }
+  },
+  "BRADBURY PROPCO LTD T/A BENEDICTS HOTEL": {
+   "website": "https://www.benedictshotel.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.benedictshotel.com/": 1797851090.119727,
+    "https://www.benedicts-hotel.co.uk/": 1797851090.119727,
+    "https://benedicts-hotel.co.uk/": 1797851090.119727,
+    "https://www.benedicts-hotel.com/": 1797851090.119727,
+    "https://benedicts-hotel.com/": 1797851090.119727
+   },
+   "name": "BRADBURY PROPCO LTD T/A BENEDICTS HOTEL",
+   "careers_url": "https://www.benedictshotel.co.uk/careers/",
+   "no_careers_at": null,
+   "empty_at": 1797851090.119727
   }
  },
  "processed": {
@@ -13866,7 +13993,16 @@
   "M & J Care Homes Limited": 1797587921.2469993,
   "Woodhall Park Care Limited": 1797587921.2874753,
   "Axcel Hospitality (Lansdown) Limited": 1797587921.4168549,
-  "Roots Care Group Ltd": 1797587923.6536896
+  "Roots Care Group Ltd": 1797587923.6536896,
+  "Eurosat Distribution Limited": 1797851090.5570378,
+  "Northern Counties Eventide Care Home": 1797851089.8054287,
+  "SIMS CHILDCARE LTD TA Chigwell Day Care and Pre School": 1797851089.8601465,
+  "FHA Security Ltd": 1797851093.6344595,
+  "Singhawali Food Limited T/A Yaduvanshi Authentic Indian Restaurant, Comely Bank": 1797851092.4486556,
+  "Inclusive Care Support Limited": 1797851092.62422,
+  "Vegas Hotel Limited T/A OYO Vegas Hotel": 1797851092.6744323,
+  "BRADBURY PROPCO LTD T/A BENEDICTS HOTEL": 1797851091.8580008,
+  "EMERTON HOTELS LIMITED T/A APOLLO HOTEL": 1797851098.1654136
  },
- "last_updated": "2026-12-20T09:41:22+00:00"
+ "last_updated": "2026-12-21T11:05:14+00:00"
 }
