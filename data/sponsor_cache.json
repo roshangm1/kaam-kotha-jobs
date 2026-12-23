@@ -687,6 +687,258 @@
    "careers_url": "https://www.benedictshotel.co.uk/careers/",
    "no_careers_at": null,
    "empty_at": 1797851090.119727
+  },
+  "FC Hospitality Group Ltd": {
+   "website": "https://fchospitalitygroup.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.fchospitalitygroup.co.uk/": 1798022669.4471736,
+    "https://fchospitalitygroup.co.uk/": 1798022669.4471736,
+    "https://www.fchospitalitygroup.com/": 1798022669.4471736,
+    "https://www.fc-hospitality-group.co.uk/": 1798022669.4471736,
+    "https://fc-hospitality-group.co.uk/": 1798022669.4471736,
+    "https://www.fc-hospitality-group.com/": 1798022669.4471736,
+    "https://fc-hospitality-group.com/": 1798022669.4471736
+   },
+   "name": "FC Hospitality Group Ltd",
+   "careers_url": null,
+   "no_careers_at": 1798022669.4471736
+  },
+  "SALTS HEALTHCARE LIMITED": {
+   "website": "https://www.saltshealthcare.com/country-selector",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.saltshealthcare.co.uk/": 1798022666.7775025,
+    "https://saltshealthcare.co.uk/": 1798022666.7775025,
+    "https://www.salts-healthcare.co.uk/": 1798022666.7775025,
+    "https://salts-healthcare.co.uk/": 1798022666.7775025,
+    "https://www.salts-healthcare.com/": 1798022666.7775025,
+    "https://salts-healthcare.com/": 1798022666.7775025
+   },
+   "name": "SALTS HEALTHCARE LIMITED",
+   "careers_url": null,
+   "no_careers_at": 1798022666.7775025
+  },
+  "247 Home Care Ltd": {
+   "website": "https://www.247homecare.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.247homecare.com/": 1798022666.7768872,
+    "https://247homecare.com/": 1798022666.7768872,
+    "https://www.247-home-care.co.uk/": 1798022666.7768872,
+    "https://247-home-care.co.uk/": 1798022666.7768872,
+    "https://www.247-home-care.com/": 1798022666.7768872,
+    "https://247-home-care.com/": 1798022666.7768872
+   },
+   "name": "247 Home Care Ltd",
+   "careers_url": "https://www.247homecare.co.uk/careers.php",
+   "no_careers_at": null,
+   "empty_at": 1798022666.7768872
+  },
+  "DEEVALE HEALTHCARE LIMITED": {
+   "website": "https://www.deevalehealthcare.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.deevalehealthcare.co.uk/": 1798022666.7773983,
+    "https://deevalehealthcare.co.uk/": 1798022666.7773983,
+    "https://www.deevale-healthcare.co.uk/": 1798022666.7773983,
+    "https://deevale-healthcare.co.uk/": 1798022666.7773983,
+    "https://www.deevale-healthcare.com/": 1798022666.7773983,
+    "https://deevale-healthcare.com/": 1798022666.7773983
+   },
+   "name": "DEEVALE HEALTHCARE LIMITED",
+   "careers_url": null,
+   "no_careers_at": 1798022666.7773983
+  },
+  "Mirha Logistics Ltd": {
+   "website": null,
+   "failed_at": 1798022666.777431,
+   "dead_hosts": {
+    "https://www.mirhalogistics.co.uk/": 1798022666.777431,
+    "https://mirhalogistics.co.uk/": 1798022666.777431,
+    "https://www.mirhalogistics.com/": 1798022666.777431,
+    "https://mirhalogistics.com/": 1798022666.777431,
+    "https://www.mirha-logistics.co.uk/": 1798022666.777431,
+    "https://mirha-logistics.co.uk/": 1798022666.777431,
+    "https://www.mirha-logistics.com/": 1798022666.777431,
+    "https://mirha-logistics.com/": 1798022666.777431
+   }
+  },
+  "Perfect32 Healthcare Ltd t/a High Locks Dental Practice": {
+   "website": "https://highlocksdentalpractice.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.highlocksdentalpractice.com/": 1798022666.7774606,
+    "https://highlocksdentalpractice.com/": 1798022666.7774606,
+    "https://www.high-locks-dental-practice.co.uk/": 1798022666.7774606,
+    "https://high-locks-dental-practice.co.uk/": 1798022666.7774606,
+    "https://www.high-locks-dental-practice.com/": 1798022666.7774606,
+    "https://high-locks-dental-practice.com/": 1798022666.7774606
+   },
+   "name": "Perfect32 Healthcare Ltd t/a High Locks Dental Practice",
+   "careers_url": null,
+   "no_careers_at": 1798022666.7774606
+  },
+  "24/7 Local Care Ltd": {
+   "website": "https://www.247localcare.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.247localcare.co.uk/": 1798022666.777071,
+    "https://247localcare.co.uk/": 1798022666.777071,
+    "https://www.24-7-local-care.co.uk/": 1798022666.777071,
+    "https://24-7-local-care.co.uk/": 1798022666.777071,
+    "https://www.24-7-local-care.com/": 1798022666.777071,
+    "https://24-7-local-care.com/": 1798022666.777071
+   },
+   "name": "24/7 Local Care Ltd",
+   "careers_url": "https://www.247localcare.com",
+   "no_careers_at": null,
+   "empty_at": 1798022666.777071
+  },
+  "Claremont Care (Corsham) Limited": {
+   "website": null,
+   "failed_at": 1798022688.226953,
+   "dead_hosts": {
+    "https://www.claremontcarecorsham.co.uk/": 1798022688.226953,
+    "https://claremontcarecorsham.co.uk/": 1798022688.226953,
+    "https://www.claremontcarecorsham.com/": 1798022688.226953,
+    "https://claremontcarecorsham.com/": 1798022688.226953,
+    "https://www.claremont-care-corsham.co.uk/": 1798022688.226953,
+    "https://claremont-care-corsham.co.uk/": 1798022688.226953,
+    "https://www.claremont-care-corsham.com/": 1798022688.226953,
+    "https://claremont-care-corsham.com/": 1798022688.226953
+   }
+  },
+  "FINGALS BAKERY LTD": {
+   "website": "https://www.fingalsbakery.com/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.fingalsbakery.co.uk/": 1798022688.2272894,
+    "https://fingalsbakery.co.uk/": 1798022688.2272894,
+    "https://www.fingals-bakery.co.uk/": 1798022688.2272894,
+    "https://fingals-bakery.co.uk/": 1798022688.2272894,
+    "https://www.fingals-bakery.com/": 1798022688.2272894,
+    "https://fingals-bakery.com/": 1798022688.2272894
+   },
+   "name": "FINGALS BAKERY LTD",
+   "careers_url": null,
+   "no_careers_at": 1798022688.2272894
+  },
+  "Vila Homecare": {
+   "website": null,
+   "failed_at": 1798022688.2273638,
+   "dead_hosts": {
+    "https://www.vilahomecare.co.uk/": 1798022688.2273638,
+    "https://vilahomecare.co.uk/": 1798022688.2273638,
+    "https://www.vilahomecare.com/": 1798022688.2273638,
+    "https://vilahomecare.com/": 1798022688.2273638,
+    "https://www.vila-homecare.co.uk/": 1798022688.2273638,
+    "https://vila-homecare.co.uk/": 1798022688.2273638,
+    "https://www.vila-homecare.com/": 1798022688.2273638,
+    "https://vila-homecare.com/": 1798022688.2273638
+   }
+  },
+  "Assured Optimal Care Ltd": {
+   "website": null,
+   "failed_at": 1798022688.2267466,
+   "dead_hosts": {
+    "https://www.assuredoptimalcare.co.uk/": 1798022688.2267466,
+    "https://assuredoptimalcare.co.uk/": 1798022688.2267466,
+    "https://www.assuredoptimalcare.com/": 1798022688.2267466,
+    "https://assuredoptimalcare.com/": 1798022688.2267466,
+    "https://www.assured-optimal-care.co.uk/": 1798022688.2267466,
+    "https://assured-optimal-care.co.uk/": 1798022688.2267466,
+    "https://www.assured-optimal-care.com/": 1798022688.2267466,
+    "https://assured-optimal-care.com/": 1798022688.2267466
+   }
+  },
+  "Greendrop Healthcare Limited": {
+   "website": null,
+   "failed_at": 1798022688.2273269,
+   "dead_hosts": {
+    "https://www.greendrophealthcare.co.uk/": 1798022688.2273269,
+    "https://greendrophealthcare.co.uk/": 1798022688.2273269,
+    "https://www.greendrophealthcare.com/": 1798022688.2273269,
+    "https://greendrophealthcare.com/": 1798022688.2273269,
+    "https://www.greendrop-healthcare.co.uk/": 1798022688.2273269,
+    "https://greendrop-healthcare.co.uk/": 1798022688.2273269,
+    "https://www.greendrop-healthcare.com/": 1798022688.2273269,
+    "https://greendrop-healthcare.com/": 1798022688.2273269
+   }
+  },
+  "More Than Care (Telford) Limited": {
+   "website": null,
+   "failed_at": 1798022669.5622215,
+   "dead_hosts": {
+    "https://www.morethancaretelford.co.uk/": 1798022669.5622215,
+    "https://morethancaretelford.co.uk/": 1798022669.5622215,
+    "https://www.morethancaretelford.com/": 1798022669.5622215,
+    "https://morethancaretelford.com/": 1798022669.5622215,
+    "https://www.more-than-care-telford.co.uk/": 1798022669.5622215,
+    "https://more-than-care-telford.co.uk/": 1798022669.5622215,
+    "https://www.more-than-care-telford.com/": 1798022669.5622215,
+    "https://more-than-care-telford.com/": 1798022669.5622215
+   }
+  },
+  "SARASWATHY RETAIL LTD": {
+   "website": null,
+   "failed_at": 1798022669.5623057,
+   "dead_hosts": {
+    "https://www.saraswathyretail.co.uk/": 1798022669.5623057,
+    "https://saraswathyretail.co.uk/": 1798022669.5623057,
+    "https://www.saraswathyretail.com/": 1798022669.5623057,
+    "https://saraswathyretail.com/": 1798022669.5623057,
+    "https://www.saraswathy-retail.co.uk/": 1798022669.5623057,
+    "https://saraswathy-retail.co.uk/": 1798022669.5623057,
+    "https://www.saraswathy-retail.com/": 1798022669.5623057,
+    "https://saraswathy-retail.com/": 1798022669.5623057
+   }
+  },
+  "Apna Care LTD": {
+   "website": "https://www.apnacare.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.apnacare.com/": 1798022669.5615985,
+    "https://apnacare.com/": 1798022669.5615985,
+    "https://www.apna-care.co.uk/": 1798022669.5615985,
+    "https://apna-care.co.uk/": 1798022669.5615985,
+    "https://www.apna-care.com/": 1798022669.5615985,
+    "https://apna-care.com/": 1798022669.5615985
+   },
+   "name": "Apna Care LTD",
+   "careers_url": "https://www.apnacare.co.uk/careers/",
+   "no_careers_at": null,
+   "empty_at": null
+  },
+  "Clarence House Healthcare Limited": {
+   "website": null,
+   "failed_at": 1798022669.561817,
+   "dead_hosts": {
+    "https://www.clarencehousehealthcare.co.uk/": 1798022669.561817,
+    "https://clarencehousehealthcare.co.uk/": 1798022669.561817,
+    "https://www.clarencehousehealthcare.com/": 1798022669.561817,
+    "https://clarencehousehealthcare.com/": 1798022669.561817,
+    "https://www.clarence-house-healthcare.co.uk/": 1798022669.561817,
+    "https://clarence-house-healthcare.co.uk/": 1798022669.561817,
+    "https://www.clarence-house-healthcare.com/": 1798022669.561817,
+    "https://clarence-house-healthcare.com/": 1798022669.561817
+   }
+  },
+  "Optima Homecare Group Ltd": {
+   "website": "https://optimacaregroup.co.uk",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.optimahomecaregroup.com/": 1798022669.5622673,
+    "https://optimahomecaregroup.com/": 1798022669.5622673,
+    "https://www.optima-homecare-group.co.uk/": 1798022669.5622673,
+    "https://optima-homecare-group.co.uk/": 1798022669.5622673,
+    "https://www.optima-homecare-group.com/": 1798022669.5622673,
+    "https://optima-homecare-group.com/": 1798022669.5622673
+   },
+   "name": "Optima Homecare Group Ltd",
+   "careers_url": "https://optimacaregroup.co.uk/career/",
+   "no_careers_at": null,
+   "empty_at": 1798022669.5622673
   }
  },
  "processed": {
@@ -14002,7 +14254,24 @@
   "Inclusive Care Support Limited": 1797851092.62422,
   "Vegas Hotel Limited T/A OYO Vegas Hotel": 1797851092.6744323,
   "BRADBURY PROPCO LTD T/A BENEDICTS HOTEL": 1797851091.8580008,
-  "EMERTON HOTELS LIMITED T/A APOLLO HOTEL": 1797851098.1654136
+  "EMERTON HOTELS LIMITED T/A APOLLO HOTEL": 1797851098.1654136,
+  "FC Hospitality Group Ltd": 1798022670.8518918,
+  "Mirha Logistics Ltd": 1798022667.7065477,
+  "DEEVALE HEALTHCARE LIMITED": 1798022668.8680813,
+  "24/7 Local Care Ltd": 1798022668.9625673,
+  "SALTS HEALTHCARE LIMITED": 1798022670.6236768,
+  "Perfect32 Healthcare Ltd t/a High Locks Dental Practice": 1798022672.0594678,
+  "247 Home Care Ltd": 1798022675.2496614,
+  "Assured Optimal Care Ltd": 1798022688.4484615,
+  "Claremont Care (Corsham) Limited": 1798022688.451208,
+  "Greendrop Healthcare Limited": 1798022688.4611294,
+  "Vila Homecare": 1798022688.5061376,
+  "FINGALS BAKERY LTD": 1798022689.4918041,
+  "More Than Care (Telford) Limited": 1798022670.1083114,
+  "Clarence House Healthcare Limited": 1798022670.3013299,
+  "Apna Care LTD": 1798022670.4150445,
+  "SARASWATHY RETAIL LTD": 1798022670.633363,
+  "Optima Homecare Group Ltd": 1798022674.9074051
  },
- "last_updated": "2026-12-22T10:41:00+00:00"
+ "last_updated": "2026-12-23T10:45:10+00:00"
 }
