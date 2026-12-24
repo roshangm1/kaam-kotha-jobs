@@ -939,6 +939,176 @@
    "careers_url": "https://optimacaregroup.co.uk/career/",
    "no_careers_at": null,
    "empty_at": 1798022669.5622673
+  },
+  "Germane Care Group LTD": {
+   "website": null,
+   "failed_at": 1798109447.6987536,
+   "dead_hosts": {
+    "https://www.germanecaregroup.co.uk/": 1798109447.6987536,
+    "https://germanecaregroup.co.uk/": 1798109447.6987536,
+    "https://www.germanecaregroup.com/": 1798109447.6987536,
+    "https://germanecaregroup.com/": 1798109447.6987536,
+    "https://www.germane-care-group.co.uk/": 1798109447.6987536,
+    "https://germane-care-group.co.uk/": 1798109447.6987536,
+    "https://www.germane-care-group.com/": 1798109447.6987536,
+    "https://germane-care-group.com/": 1798109447.6987536
+   }
+  },
+  "SSA Retail Group Ltd": {
+   "website": null,
+   "failed_at": 1798109447.6990962,
+   "dead_hosts": {
+    "https://www.ssaretailgroup.co.uk/": 1798109447.6990962,
+    "https://ssaretailgroup.co.uk/": 1798109447.6990962,
+    "https://www.ssaretailgroup.com/": 1798109447.6990962,
+    "https://ssaretailgroup.com/": 1798109447.6990962,
+    "https://www.ssa-retail-group.co.uk/": 1798109447.6990962,
+    "https://ssa-retail-group.co.uk/": 1798109447.6990962,
+    "https://www.ssa-retail-group.com/": 1798109447.6990962,
+    "https://ssa-retail-group.com/": 1798109447.6990962
+   }
+  },
+  "SAVAY HOSPITALITY LTD": {
+   "website": null,
+   "failed_at": 1798109447.6990016,
+   "dead_hosts": {
+    "https://www.savayhospitality.co.uk/": 1798109447.6990016,
+    "https://savayhospitality.co.uk/": 1798109447.6990016,
+    "https://www.savayhospitality.com/": 1798109447.6990016,
+    "https://savayhospitality.com/": 1798109447.6990016,
+    "https://www.savay-hospitality.co.uk/": 1798109447.6990016,
+    "https://savay-hospitality.co.uk/": 1798109447.6990016,
+    "https://www.savay-hospitality.com/": 1798109447.6990016,
+    "https://savay-hospitality.com/": 1798109447.6990016
+   }
+  },
+  "Homecare Domiciliary & Domestic Limited": {
+   "website": null,
+   "failed_at": 1798109447.6989572,
+   "dead_hosts": {
+    "https://www.homecaredomiciliarydomestic.co.uk/": 1798109447.6989572,
+    "https://homecaredomiciliarydomestic.co.uk/": 1798109447.6989572,
+    "https://www.homecaredomiciliarydomestic.com/": 1798109447.6989572,
+    "https://homecaredomiciliarydomestic.com/": 1798109447.6989572,
+    "https://www.homecare-domiciliary-domestic.co.uk/": 1798109447.6989572,
+    "https://homecare-domiciliary-domestic.co.uk/": 1798109447.6989572,
+    "https://www.homecare-domiciliary-domestic.com/": 1798109447.6989572,
+    "https://homecare-domiciliary-domestic.com/": 1798109447.6989572
+   }
+  },
+  "SAFER1 LOGISTICS LIMITED": {
+   "website": null,
+   "failed_at": 1798109428.3824716,
+   "dead_hosts": {
+    "https://www.safer1logistics.co.uk/": 1798109428.3824716,
+    "https://safer1logistics.co.uk/": 1798109428.3824716,
+    "https://www.safer1logistics.com/": 1798109428.3824716,
+    "https://safer1logistics.com/": 1798109428.3824716,
+    "https://www.safer1-logistics.co.uk/": 1798109428.3824716,
+    "https://safer1-logistics.co.uk/": 1798109428.3824716,
+    "https://www.safer1-logistics.com/": 1798109428.3824716,
+    "https://safer1-logistics.com/": 1798109428.3824716
+   }
+  },
+  "Yenaa Ltd t/a Yenaa Care Services": {
+   "website": null,
+   "failed_at": 1798109428.3826568,
+   "dead_hosts": {
+    "https://www.yenaacareservices.co.uk/": 1798109428.3826568,
+    "https://yenaacareservices.co.uk/": 1798109428.3826568,
+    "https://www.yenaacareservices.com/": 1798109428.3826568,
+    "https://yenaacareservices.com/": 1798109428.3826568,
+    "https://www.yenaa-care-services.co.uk/": 1798109428.3826568,
+    "https://yenaa-care-services.co.uk/": 1798109428.3826568,
+    "https://www.yenaa-care-services.com/": 1798109428.3826568,
+    "https://yenaa-care-services.com/": 1798109428.3826568
+   }
+  },
+  "ZANTA HEALTHCARE LTD": {
+   "website": "https://zantahealthcare.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.zantahealthcare.com/": 1798109428.382707,
+    "https://zantahealthcare.com/": 1798109428.382707,
+    "https://www.zanta-healthcare.co.uk/": 1798109428.382707,
+    "https://zanta-healthcare.co.uk/": 1798109428.382707,
+    "https://www.zanta-healthcare.com/": 1798109428.382707,
+    "https://zanta-healthcare.com/": 1798109428.382707
+   },
+   "name": "ZANTA HEALTHCARE LTD",
+   "careers_url": "https://zantahealthcare.co.uk/careers/",
+   "no_careers_at": null,
+   "empty_at": 1798109428.382707
+  },
+  "EXTREME CLEANING & FACILITIES LTD": {
+   "website": null,
+   "failed_at": 1798109429.0400898,
+   "dead_hosts": {
+    "https://www.extremecleaningfacilities.co.uk/": 1798109429.0400898,
+    "https://extremecleaningfacilities.co.uk/": 1798109429.0400898,
+    "https://www.extremecleaningfacilities.com/": 1798109429.0400898,
+    "https://extremecleaningfacilities.com/": 1798109429.0400898,
+    "https://www.extreme-cleaning-facilities.co.uk/": 1798109429.0400898,
+    "https://extreme-cleaning-facilities.co.uk/": 1798109429.0400898,
+    "https://www.extreme-cleaning-facilities.com/": 1798109429.0400898,
+    "https://extreme-cleaning-facilities.com/": 1798109429.0400898
+   }
+  },
+  "CONGRATULATION QUALITY CARE AND CLEANING SERVICES LIMITED": {
+   "website": null,
+   "failed_at": 1798109429.0403686,
+   "dead_hosts": {
+    "https://www.congratulationqualitycarecleaningservices.co.uk/": 1798109429.0403686,
+    "https://congratulationqualitycarecleaningservices.co.uk/": 1798109429.0403686,
+    "https://www.congratulationqualitycarecleaningservices.com/": 1798109429.0403686,
+    "https://congratulationqualitycarecleaningservices.com/": 1798109429.0403686,
+    "https://www.congratulation-quality-care-cleaning-services.co.uk/": 1798109429.0403686,
+    "https://congratulation-quality-care-cleaning-services.co.uk/": 1798109429.0403686,
+    "https://www.congratulation-quality-care-cleaning-services.com/": 1798109429.0403686,
+    "https://congratulation-quality-care-cleaning-services.com/": 1798109429.0403686
+   }
+  },
+  "THE BANK HOUSE BAR &  RESTAURANT LTD": {
+   "website": null,
+   "failed_at": 1798109427.2041965,
+   "dead_hosts": {
+    "https://www.bankhousebarrestaurant.co.uk/": 1798109427.2041965,
+    "https://bankhousebarrestaurant.co.uk/": 1798109427.2041965,
+    "https://www.bankhousebarrestaurant.com/": 1798109427.2041965,
+    "https://bankhousebarrestaurant.com/": 1798109427.2041965,
+    "https://www.bank-house-bar-restaurant.co.uk/": 1798109427.2041965,
+    "https://bank-house-bar-restaurant.co.uk/": 1798109427.2041965,
+    "https://www.bank-house-bar-restaurant.com/": 1798109427.2041965,
+    "https://bank-house-bar-restaurant.com/": 1798109427.2041965
+   }
+  },
+  "Clayhall Dental Care": {
+   "website": null,
+   "failed_at": 1798109427.203951,
+   "dead_hosts": {
+    "https://www.clayhalldentalcare.co.uk/": 1798109427.203951,
+    "https://clayhalldentalcare.co.uk/": 1798109427.203951,
+    "https://www.clayhalldentalcare.com/": 1798109427.203951,
+    "https://clayhalldentalcare.com/": 1798109427.203951,
+    "https://www.clayhall-dental-care.co.uk/": 1798109427.203951,
+    "https://clayhall-dental-care.co.uk/": 1798109427.203951,
+    "https://www.clayhall-dental-care.com/": 1798109427.203951,
+    "https://clayhall-dental-care.com/": 1798109427.203951
+   }
+  },
+  "SURYA LOGISTICS SERVICES LIMITED": {
+   "website": null,
+   "failed_at": 1798109427.2041368,
+   "dead_hosts": {
+    "https://www.suryalogisticsservices.co.uk/": 1798109427.2041368,
+    "https://suryalogisticsservices.co.uk/": 1798109427.2041368,
+    "https://www.suryalogisticsservices.com/": 1798109427.2041368,
+    "https://suryalogisticsservices.com/": 1798109427.2041368,
+    "https://www.surya-logistics-services.co.uk/": 1798109427.2041368,
+    "https://surya-logistics-services.co.uk/": 1798109427.2041368,
+    "https://www.surya-logistics-services.com/": 1798109427.2041368,
+    "https://surya-logistics-services.com/": 1798109427.2041368
+   }
   }
  },
  "processed": {
@@ -14271,7 +14441,19 @@
   "Clarence House Healthcare Limited": 1798022670.3013299,
   "Apna Care LTD": 1798022670.4150445,
   "SARASWATHY RETAIL LTD": 1798022670.633363,
-  "Optima Homecare Group Ltd": 1798022674.9074051
+  "Optima Homecare Group Ltd": 1798022674.9074051,
+  "Homecare Domiciliary & Domestic Limited": 1798109447.871664,
+  "SAVAY HOSPITALITY LTD": 1798109447.8843696,
+  "SSA Retail Group Ltd": 1798109447.9265685,
+  "Germane Care Group LTD": 1798109455.7333522,
+  "Yenaa Ltd t/a Yenaa Care Services": 1798109428.7185767,
+  "ZANTA HEALTHCARE LTD": 1798109432.6353052,
+  "SAFER1 LOGISTICS LIMITED": 1798109436.4115543,
+  "CONGRATULATION QUALITY CARE AND CLEANING SERVICES LIMITED": 1798109429.6213634,
+  "EXTREME CLEANING & FACILITIES LTD": 1798109429.7823339,
+  "SURYA LOGISTICS SERVICES LIMITED": 1798109427.519734,
+  "THE BANK HOUSE BAR &  RESTAURANT LTD": 1798109427.564493,
+  "Clayhall Dental Care": 1798109427.6536531
  },
- "last_updated": "2026-12-23T10:45:10+00:00"
+ "last_updated": "2026-12-24T10:51:10+00:00"
 }
