@@ -1,8 +1,9 @@
-# Refresh Adzuna jobs, build the static site, then deploy it to Cloudflare Pages
+# Refresh Adzuna + LinkedIn jobs, build the static site, then deploy it to Cloudflare Pages
 # (or upload it as a workflow artifact if the Cloudflare secrets are not set).
 #
 # Repository secrets:
 #   ADZUNA_APP_ID, ADZUNA_APP_KEY                (required)
+#   TREG_TOKEN                                   (optional; LinkedIn fetch is skipped without it)
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID  (optional; deploy is skipped without them)
 #     token permissions: Account > Cloudflare Pages > Edit, Account > D1 > Edit
 #
@@ -13,18 +14,28 @@
 # sponsor-jobs.yml and published on the sponsor-data branch. A missing branch
 # or a missing JSON file is fine: the Adzuna site still builds.
 #
-# API budget: 64 Adzuna calls per run (2 countries x 4 areas x 8 industries).
-# Every 2 days = ~960 calls/month, inside Adzuna's default 250/day and 2,500/month.
+# API budget, daily at 05:15 UTC, alternating gb and au:
+#   Adzuna: 32 calls/run (1 country x 4 areas x 8 industries) ≈ 960/month
+#           (inside 250/day and 2,500/month).
+#   Treg harvestapi.linkedin.search.jobs:free: 32 calls/run, under 200/day
+#           for this endpoint and 50 free calls/hour across the team.
+# A missing TREG_TOKEN, or a Treg 402/429, skips LinkedIn and still builds Adzuna.
 name: refresh-jobs
 
 on:
   schedule:
-    - cron: "15 5 */2 * *"   # 05:15 UTC every second day
+    - cron: "15 5 * * *"   # 05:15 UTC daily; UK and Australia alternate
   workflow_dispatch:
     inputs:
       max_calls:
         description: "Max Adzuna API calls for this run"
-        default: "64"
+        default: "32"
+      treg_max_calls:
+        description: "Max Treg LinkedIn API calls for this run"
+        default: "32"
+      countries:
+        description: "Countries to fetch (gb, au, or gb,au). Empty = today's alternating country"
+        default: ""
 
 permissions:
   contents: read
@@ -39,6 +50,7 @@ jobs:
     timeout-minutes: 8
     env:
       HAS_ADZUNA: ${{ secrets.ADZUNA_APP_KEY != '' && secrets.ADZUNA_APP_ID != '' }}
+      HAS_TREG: ${{ secrets.TREG_TOKEN != '' }}
       HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +66,14 @@ jobs:
             exit 1
           fi
           echo "Adzuna secrets are set"
+
+      - name: Check Treg token
+        run: |
+          if [ "$HAS_TREG" != "true" ]; then
+            echo "::warning::TREG_TOKEN is not set; LinkedIn jobs will be skipped. Add the optional repository secret TREG_TOKEN to enable the free LinkedIn fetch."
+          else
+            echo "TREG_TOKEN is set"
+          fi
 
       - uses: actions/setup-python@v5
         with:
@@ -82,12 +102,34 @@ jobs:
             exit 1
           fi
 
-      - name: Fetch jobs from Adzuna
+      - name: Choose countries
+        id: countries
+        env:
+          INPUT_COUNTRIES: ${{ github.event.inputs.countries }}
+        run: |
+          if [ -n "$INPUT_COUNTRIES" ]; then
+            echo "value=$INPUT_COUNTRIES" >> "$GITHUB_OUTPUT"
+            echo "Fetching countries: $INPUT_COUNTRIES"
+          else
+            day=$(date -u +%j)
+            if [ $((10#$day % 2)) -eq 0 ]; then
+              echo "value=gb" >> "$GITHUB_OUTPUT"
+              echo "Even UTC day-of-year: fetching gb"
+            else
+              echo "value=au" >> "$GITHUB_OUTPUT"
+              echo "Odd UTC day-of-year: fetching au"
+            fi
+          fi
+
+      - name: Fetch jobs from Adzuna and LinkedIn
         env:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
-          MAX_CALLS: ${{ github.event.inputs.max_calls || '64' }}
-        run: python scripts/fetch_jobs.py --max-calls "$MAX_CALLS"
+          TREG_TOKEN: ${{ secrets.TREG_TOKEN }}
+          MAX_CALLS: ${{ github.event.inputs.max_calls || '32' }}
+          TREG_MAX_CALLS: ${{ github.event.inputs.treg_max_calls || '32' }}
+          COUNTRIES: ${{ steps.countries.outputs.value }}
+        run: python scripts/fetch_jobs.py --max-calls "$MAX_CALLS" --treg-max-calls "$TREG_MAX_CALLS" --countries "$COUNTRIES"
 
       - name: Build static site
         run: python scripts/build_site.py

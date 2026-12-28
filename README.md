@@ -2,7 +2,7 @@
 
 Live at **https://jobs.kaamkotha.com** (Cloudflare Pages project `kaam-kotha-jobs`).
 
-A zero-cost job portal for Nepali communities in the UK and Australia. It combines three sources:
+A zero-cost job portal for Nepali communities in the UK and Australia. It combines four sources:
 
 1. **Employer posts:** employers submit a job free at `/post-a-job`. Posts are stored in Cloudflare
    D1, checked by a person at `/admin`, and published for 30 days with a *Posted directly by employer*
@@ -11,7 +11,12 @@ A zero-cost job portal for Nepali communities in the UK and Australia. It combin
 2. **Aggregated jobs:** entry-level jobs (care, restaurants, retail, cleaning, warehouse, security,
    delivery, hotels) from the **Adzuna API** for key Nepali-community areas. Pay is tagged against the
    minimum wage and the jobs are published as static, `noindex` pages.
-3. **Licensed sponsor jobs:** vacancies read from the career sites of Skilled Worker sponsors.
+3. **LinkedIn jobs:** the same entry-level titles from Treg's free LinkedIn Jobs API
+   (`harvestapi.linkedin.search.jobs:free`). Listings have no salary or full description unless the
+   title states an hourly rate. They are stored with ids prefixed `li_`, deduplicated against Adzuna,
+   and published as static, `noindex` pages. A missing `TREG_TOKEN` or a Treg quota refusal skips
+   this source and still builds the Adzuna site.
+4. **Licensed sponsor jobs:** vacancies read from the career sites of Skilled Worker sponsors.
    Pages with a title, a town and a description are indexable at `/jobs/s/<id>`.
 
 It is built on the seeding plan in `/workspace/research/kaam-kotha-job-seeding-plan.md`, which
@@ -21,15 +26,16 @@ and minimum-wage tagging.
 ```
 config.json                 areas, industries, keywords, wage floors
 scripts/adzuna_client.py    tiny Adzuna client (reads the key from the environment; counts every call)
-scripts/fetch_jobs.py       fetch -> relevance filter -> pay/student tags -> SQLite (dedupe by Adzuna id)
+scripts/treg_linkedin_client.py  Treg LinkedIn Jobs client (always `:free`; reads TREG_TOKEN)
+scripts/fetch_jobs.py       fetch -> relevance filter -> pay/student tags -> SQLite (Adzuna id or li_<id>)
 scripts/sponsor_extract.py  sponsor-register filter, job extraction, pay/fee checks (no network)
 scripts/fetch_sponsor_jobs.py   careers pages of licensed sponsors -> data/sponsor_jobs.json
-scripts/build_site.py       SQLite + sponsor jobs -> site/data/jobs.json, Adzuna pages, sponsor pages
+scripts/build_site.py       SQLite + sponsor jobs -> site/data/jobs.json, aggregated pages, sponsor pages
 site/                       front end (index.html, post-a-job.html, assets/, _headers, robots.txt)
 site/_worker.js             Pages worker: /api/jobs, /admin, /jobs/p/<id>, /sitemap.xml
 wrangler.toml               Pages config: D1 binding + public vars (no secrets)
 migrations/0001_init.sql    D1 schema (posts, submit_log)
-.github/workflows/refresh-jobs.yml    every 2 days: Adzuna fetch, build, deploy (~5 min)
+.github/workflows/refresh-jobs.yml    daily: Adzuna + LinkedIn fetch (one country), build, deploy
 .github/workflows/sponsor-jobs.yml   daily: scrape sponsor careers, publish the sponsor-data branch
 scripts/bench_sponsor_fetch.py  local timing sample for the sponsor scraper
 tests/                      extraction fixtures and build tests
@@ -47,7 +53,8 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 export ADZUNA_APP_ID=...            # your Adzuna application ID
 export ADZUNA_APP_KEY=...            # never commit this; it is only read from the environment (.env is git-ignored)
-python scripts/fetch_jobs.py --max-calls 64   # 64 API calls (2 countries x 4 areas x 8 industries)
+export TREG_TOKEN=...                # optional; LinkedIn fetch is skipped if this is unset
+python scripts/fetch_jobs.py --max-calls 32 --treg-max-calls 32 --countries gb
 python scripts/build_site.py
 cd site && python -m http.server 8080       # static only: open http://localhost:8080
 ```
@@ -181,7 +188,7 @@ The scrape has its own workflow so a slow careers crawl cannot hold up the Adzun
 
 Wall clock for one `sponsor-jobs` run is the slowest shard plus publish, capped at 7 + 2 minutes.
 
-`refresh-jobs.yml` runs every 2 days at 05:15 UTC. It does not scrape career sites. It checks the Adzuna secrets (the step fails only when one is missing), restores `data/jobs.sqlite`, copies the two sponsor files off `sponsor-data` when that branch exists, then fetches Adzuna, builds and deploys. A missing sponsor branch is a warning, and the Adzuna build still runs. Its permission is `contents: read`. The job ceiling is 8 minutes.
+`refresh-jobs.yml` runs daily at 05:15 UTC and alternates `gb` and `au` so each run stays at 32 Adzuna calls and 32 Treg calls. It does not scrape career sites. It checks the Adzuna secrets (the step fails only when one is missing), warns if optional `TREG_TOKEN` is unset, restores `data/jobs.sqlite`, copies the two sponsor files off `sponsor-data` when that branch exists, then fetches Adzuna and LinkedIn, builds and deploys. A missing sponsor branch is a warning, and the Adzuna build still runs. A missing Treg token or a 402/429 from Treg skips LinkedIn only. Its permission is `contents: read`. The job ceiling is 8 minutes.
 
 On run [48726277249](https://github.com/roshangm1/kaam-kotha-jobs/actions/runs/48726277249) the Adzuna secret check was **skipped**. That skip was the old condition `if: HAS_ADZUNA != 'true'`: the step ran only when a secret was empty, so skipped meant both secrets were set. The check now runs every time and prints that the secrets are set. The same run spent 7m51s installing Firecrawl (06:11:05–06:18:56) and 25m02s in the sponsor fetch (06:18:56–06:43:58) before Adzuna even started. That path is gone. The previous refresh, with no sponsor scrape, finished in 4m33s ([run 48379272956](https://github.com/roshangm1/kaam-kotha-jobs/actions/runs/48379272956), 18:53:24–18:57:57 on 9 Dec 2026).
 
@@ -211,12 +218,16 @@ The one job was a Care UK vacancy read from HTML. Barchester's board (`jobs.barc
 
 1. **Fetch:** one Adzuna `search` call per country × area × industry: page 1, 50 results, ads
    no older than 30 days, using the `what_or` keywords and a radius around the area (`config.json`).
+   The same matrix is then queried on Treg's free LinkedIn Jobs endpoint (`postedLimit=week`,
+   `sortBy=date`, page 1). Daily runs fetch one country (32 calls each).
 2. **Relevance filter:** the job *title* must match one of the eight industry patterns, and senior or
    off-target titles (manager, director, engineer, consultant, etc.) are dropped. Jobs can be reassigned
    to the industry their title actually matches.
-3. **Dedupe:** by Adzuna id in SQLite. A job found by several queries keeps a list of all the
-   matching industries and areas. The site build also collapses near-duplicates (the same title, employer
-   and description listed under several ids or locations).
+3. **Dedupe:** by Adzuna id, or by `li_<LinkedIn id>`, in SQLite. A job found by several queries keeps a list of all the
+   matching industries and areas. LinkedIn rows that match an Adzuna job on normalised country +
+   company + title are dropped so the Adzuna advert (with salary and description) is kept. The site
+   build also collapses near-duplicates (the same title, employer and description listed under several
+   ids or locations).
 4. **Pay tag:** the minimum-wage floors are UK £12.71/hr (National Living Wage, 21+, April 2026)
    and AU A$26.44/hr (National Minimum Wage, 1 July 2026).
    - An explicit hourly rate in the advert ("£12.71 per hour") is used first.
@@ -224,6 +235,8 @@ The one job was a Care UK vacancy read from HTML. Barchester's board (`jobs.barc
      is annual, converted at 40 h/week, which is Adzuna's own annualisation convention.
      Figures from 1,000 to 9,999 are ambiguous, so they become `unknown`.
    - Adzuna-*predicted* salaries and placeholders (£0 or £1) are `unknown`.
+   - LinkedIn search results have no salary or description, so `pay_tag` stays `unknown` unless the
+     title itself states an hourly rate.
    - The tags are:
      - `meets_min`
      - `check`: part of the range is below the floor, the figure is pro-rata or part-time, or it is an
@@ -253,17 +266,23 @@ The one job was a Care UK vacancy read from HTML. Barchester's board (`jobs.barc
 ## API-limit budget
 
 The Adzuna defaults are 25 calls a minute, 250 a day, 1,000 a week and 2,500 a month.
+Treg's free LinkedIn Jobs endpoint allows 200 calls/day, and the team has 350 free calls/day and
+**50 free calls/hour**.
 
 | Item | Calls |
 |---|---|
-| One full refresh (2 countries × 4 areas × 8 industries) | 64 |
-| Client pacing | 2.6 s between calls (about 23 a minute) |
-| GitHub Actions schedule: every 2 days | about 15 runs × 64 ≈ **960 a month** |
-| Daily refresh instead | about 30 × 64 ≈ 1,920 a month (fits, with little headroom) |
-| Adding a 5th area per country | +16 per run |
+| One scheduled refresh (1 country × 4 areas × 8 industries) | 32 Adzuna + 32 Treg |
+| Full two-country matrix | 64 Adzuna + 64 Treg (use only with raised `--max-calls` / `--treg-max-calls`) |
+| Adzuna client pacing | 2.6 s between calls (about 23 a minute) |
+| Treg client pacing | 1.2 s between calls |
+| GitHub Actions schedule: daily, alternating `gb` and `au` | about 30 × 32 ≈ **960 Adzuna calls a month** |
+| Adding a 5th area per country | +8 per run |
 
-Every call is appended to `data/api_calls.log` (timestamp, country, query and HTTP status, never the key).
-`--max-calls` is a hard stop. A 401, 403 or 429 response aborts the run.
+Every Adzuna or Treg call is appended to `data/api_calls.log` (timestamp, source, country, query and
+HTTP status, never the key or token). `--max-calls` is a hard stop for Adzuna. `--treg-max-calls`
+(default 32) is a hard stop for LinkedIn. An Adzuna 401, 403 or 429 aborts the run. A missing
+`TREG_TOKEN`, or a Treg 402/429, logs a warning and skips the rest of the LinkedIn fetch. The paid
+Treg endpoint is never called.
 
 ## Configure areas and industries
 
@@ -284,7 +303,7 @@ logs and the generated site (`site/jobs/`, `site/data/`) are git-ignored, and th
 workflow **never commits data back**. It rebuilds the site on each run and keeps the SQLite DB between
 runs with `actions/cache`.
 
-### 1. Add the two Adzuna repository secrets (required)
+### 1. Add the Adzuna repository secrets (required) and the optional Treg token
 
 In GitHub, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
 
@@ -292,9 +311,11 @@ In GitHub, go to **Settings → Secrets and variables → Actions → New reposi
 |---|---|
 | `ADZUNA_APP_ID` | your Adzuna application ID |
 | `ADZUNA_APP_KEY` | your Adzuna application key |
+| `TREG_TOKEN` | optional Treg team token for `harvestapi.linkedin.search.jobs:free` |
 
 Secrets aren't exposed to workflows triggered from forks, and the key is never printed or logged.
-If either secret is missing, `refresh-jobs` stops at the "Check Adzuna secrets" step and makes no API calls.
+If either Adzuna secret is missing, `refresh-jobs` stops at the "Check Adzuna secrets" step and makes no API calls.
+If `TREG_TOKEN` is missing, the workflow warns and builds without LinkedIn jobs.
 
 ### 2. Free Cloudflare Pages deploy (optional; until then the site is uploaded as an artifact)
 
@@ -305,7 +326,8 @@ If either secret is missing, `refresh-jobs` stops at the "Check Adzuna secrets" 
    permissions **Account · Cloudflare Pages · Edit** and **Account · D1 · Edit** (needed for the D1
    binding in `wrangler.toml`). Copy your **Account ID** from the dashboard sidebar.
 3. Add two more repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. Run **Actions → refresh-jobs → Run workflow**. It also runs every 2 days at 05:15 UTC.
+4. Run **Actions → refresh-jobs → Run workflow**. It also runs daily at 05:15 UTC. Optional inputs:
+   `max_calls`, `treg_max_calls` and `countries` (`gb`, `au`, or `gb,au`).
    `wrangler pages deploy site` uploads the static files and `site/_worker.js`, and keeps the D1
    binding from `wrangler.toml`. Sponsor pages appear after **Actions → sponsor-jobs** has published
    the `sponsor-data` branch (daily at 03:30 UTC, or **Run workflow**). A changed job set starts
@@ -348,6 +370,7 @@ and `cloudflareinsights.com` (connect-src).
 - **Cloudflare Pages:** the free plan allows 500 builds a month and 20,000 files per site. This site
   uses about 1,500 files per deploy and about 15 deploys a month.
 - **Adzuna:** about 960 of the 2,500 free calls a month (see the budget above).
+- **Treg LinkedIn Jobs (`:free`):** 32 calls a day, inside 200/day for this endpoint and 50 free calls/hour.
 - **Workers/Pages Functions:** free plan, 100,000 requests a day. Only `/api/*`, `/admin`,
   `/jobs/p/*` and `/sitemap.xml` do real work; sponsor pages, landing pages and the rest are static files.
 - **D1:** free plan, 5 GB storage, 5 million rows read and 100,000 rows written a day.
@@ -356,8 +379,10 @@ and `cloudflareinsights.com` (connect-src).
 
 ## Known limitations (prototype)
 
-- Only page 1 (up to 50 jobs) is fetched per query. Adzuna reports thousands more per query in
-  London, Reading and Sydney.
+- Only page 1 is fetched per query. Adzuna reports thousands more per query in
+  London, Reading and Sydney. LinkedIn search returns about 25 jobs per page and no description or salary.
+- LinkedIn jobs are refreshed for one country per day, so a listing can be a day older than the Adzuna
+  set for the other country. Jobs unseen for 7 days are still removed.
 - Most Australian Adzuna ads carry no salary, so about 84% of AU jobs show *Pay not stated*.
 - The relevance and pay rules are heuristics. Annual figures are converted at 40 h/week, so the
   "≈ £x/hr" shown is approximate.
@@ -369,5 +394,5 @@ and `cloudflareinsights.com` (connect-src).
 - Employer posts aren't tied to a community area yet, so the *area* filter hides them.
 - The fair-hiring filter is keyword-based. It catches the common phrasings, not every one, so human
   moderation is still the final check.
-- Adzuna jobs still come from `site/data/jobs.json` (about 0.9 MB) rather than D1.
+- Aggregated Adzuna and LinkedIn jobs still come from `site/data/jobs.json` rather than D1.
 - The Kaam Kotha logo is a placeholder (the "का" mark).

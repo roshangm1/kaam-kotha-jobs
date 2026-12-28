@@ -468,6 +468,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("timeout-minutes: 2", sponsor)
         self.assertIn("HEAD:sponsor-data", sponsor)
         self.assertIn("timeout-minutes: 8", refresh)
+        self.assertIn("TREG_TOKEN", refresh)
         self.assertNotIn("timeout-minutes: 20", refresh)
         self.assertIn("workflow run refresh-jobs.yml --ref main", sponsor)
         self.assertEqual(sponsor.count("contents: write\n"), 1)
