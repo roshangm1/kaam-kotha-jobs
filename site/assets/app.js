@@ -1,4 +1,4 @@
-// Kaam Kotha Jobs: client-side search over cached Adzuna jobs + approved employer posts (/api/jobs)
+// Kaam Kotha Jobs: client-side search over cached Adzuna/LinkedIn jobs + approved employer posts (/api/jobs)
 (() => {
   const $ = id => document.getElementById(id);
   const PAGE = 30;
@@ -78,11 +78,13 @@
     const ind = DATA.meta.industries.find(i => i.slug === j.i);
     const [cls, label] = PAY[j.p] || PAY.unknown;
     const sponsor = j.src === 'sponsor';
+    const linkedin = j.src === 'linkedin';
     const href = j.direct ? `/jobs/p/${j.id}` : sponsor && j.idx ? `/jobs/s/${j.id}` : sponsor ? (j.u || '/sponsored-jobs') : `/jobs/${j.id}`;
     const pills = [
       j.direct ? '<span class="pill brand">✓ Posted directly by employer</span>' : '',
       sponsor ? '<span class="pill brand">✓ Licensed UK visa sponsor</span>' : '',
       sponsor && j.sp === 'yes' ? '<span class="pill brand">Sponsorship mentioned</span>' : '',
+      linkedin ? '<span class="pill">LinkedIn</span>' : '',
       `<span class="pill ${cls}">${label}</span>`,
       j.s ? '<span class="pill info">🎓 Student-friendly</span>' : '',
       j.ct ? `<span class="pill">${esc(j.ct)}${j.hrs ? ` · ${j.hrs} hrs/wk` : ''}</span>` : '',
@@ -92,6 +94,9 @@
       ? `<a class="btn btn-primary" href="${href}">View &amp; apply</a>`
       : sponsor
       ? `<a class="btn btn-primary" href="${esc(j.u)}" target="_blank" rel="nofollow noopener">Apply on employer site</a>`
+      : linkedin
+      ? `<a class="btn btn-primary" href="${esc(j.u)}" target="_blank" rel="nofollow noopener">Apply on LinkedIn</a>
+         <a class="linkedin" href="https://www.linkedin.com/jobs/" target="_blank" rel="noopener" title="Jobs on LinkedIn">Jobs on <b>LinkedIn</b></a>`
       : `<a class="btn btn-primary" href="${esc(j.u)}" target="_blank" rel="nofollow noopener">Apply</a>
          <a class="adzuna" href="${DATA.meta.adzuna[j.c]}" target="_blank" rel="noopener" title="Jobs by Adzuna">Jobs by <b>Adzuna</b></a>`;
     return `<li class="job${j.direct ? ' direct' : ''}">

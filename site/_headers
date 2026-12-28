@@ -2,7 +2,7 @@
 # - HTML: Pages default (max-age=0, must-revalidate), so new deploys show at once.
 # - /assets/*: every reference carries ?v=<content hash> (scripts/build_site.py), so the files
 #   can be cached for a year; a changed file gets a new URL on the next build.
-# The worker (_worker.js) also sets X-Robots-Tag: noindex on Adzuna job pages (/jobs/<id>) and /data/*.
+# The worker (_worker.js) also sets X-Robots-Tag: noindex on aggregated job pages (/jobs/<id>) and /data/*.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

@@ -1,5 +1,5 @@
 {
-  "_comment": "Prototype matrix. calls = countries x areas x industries (page 1, 50 results). Keep under the Adzuna free limits (250/day, 2,500/month).",
+  "_comment": "Prototype matrix. calls = countries x areas x industries (page 1). Daily CI fetches one country (32 calls) to stay under Adzuna 250/day and Treg 50 free calls/hour.",
   "results_per_page": 50,
   "max_days_old": 30,
   "min_wage_hourly": {

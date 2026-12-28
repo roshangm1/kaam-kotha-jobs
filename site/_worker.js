@@ -247,7 +247,7 @@ const HEAD = (title, extra = '') => `<!doctype html><html lang="en-GB"><head><me
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/app.css?v=ba92b9485b">${extra}</head><body>
+<link rel="stylesheet" href="/assets/app.css?v=ae25fe53dd">${extra}</head><body>
 <header class="nav"><div class="wrap"><a class="brand" href="/"><img class="logo" src="/assets/kk-logo-160.webp?v=48634866ff" alt="" width="50" height="40"><span>Kaam Kotha Jobs<small>Real jobs, paid properly</small></span></a>
 <div class="nav-actions"><a class="btn btn-ghost" href="/sponsored-jobs">Sponsor jobs</a><a class="btn btn-ghost" href="https://link.kaamkotha.com/go?utm_source=jobs-kk">Get the app</a><a class="btn btn-primary" href="/post-a-job">Post a job free</a></div></div></header>`;
 // Cloudflare Web Analytics beacon (site: jobs.kaamkotha.com; token is public by design). Not added to /admin.
@@ -397,7 +397,7 @@ export default {
     // Static assets
     const res = await env.ASSETS.fetch(req);
     if ((p.startsWith('/jobs/') && !p.startsWith('/jobs/s/')) || p.startsWith('/data/')) {
-      // Aggregated (Adzuna) job pages and data must not be indexed.
+      // Aggregated (Adzuna and LinkedIn) job pages and data must not be indexed.
       // /jobs/s/<id> sponsor pages are indexable and stay out of this header.
       const h = new Headers(res.headers);
       h.set('x-robots-tag', 'noindex');
