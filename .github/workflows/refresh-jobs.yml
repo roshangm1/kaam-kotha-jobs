@@ -8,7 +8,9 @@
 #     token permissions: Account > Cloudflare Pages > Edit, Account > D1 > Edit
 #
 # The deploy uploads site/ including site/_worker.js (job-post API, admin, employer job pages)
-# and reads bindings/vars from wrangler.toml. TURNSTILE_SECRET is a Pages secret, never in the repo.
+# and reads bindings/vars from wrangler.toml. TURNSTILE_SECRET, NOTIFY_WEBHOOK_URL and
+# NOTIFY_WEBHOOK_KEY are Pages secrets, never in the repo. After setting those secrets, run this
+# workflow so the live worker picks them up.
 #
 # This workflow only reads the repository. Sponsor jobs are scraped by
 # sponsor-jobs.yml and published on the sponsor-data branch. A missing branch

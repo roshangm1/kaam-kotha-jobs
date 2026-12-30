@@ -1,5 +1,6 @@
 # Cloudflare Pages config, used by `wrangler pages deploy` (GitHub workflow) so deploys keep bindings.
-# Secrets (TURNSTILE_SECRET) are NOT stored here; set them with `wrangler pages secret put` or the dashboard.
+# Secrets (TURNSTILE_SECRET, NOTIFY_WEBHOOK_URL, NOTIFY_WEBHOOK_KEY) are NOT stored here.
+# Set them with `wrangler pages secret put` or the dashboard, then redeploy (run the refresh-jobs workflow).
 name = "kaam-kotha-jobs"
 pages_build_output_dir = "site"
 compatibility_date = "2026-10-01"

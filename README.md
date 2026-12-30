@@ -63,6 +63,8 @@ To run the full site locally, including the job-post API and a local D1 database
 
 ```bash
 printf 'TURNSTILE_SECRET=1x0000000000000000000000000000000AA\n' > .dev.vars   # Turnstile's always-pass test secret
+# Optional local webhook secrets (never commit real values):
+# printf 'NOTIFY_WEBHOOK_URL=https://example.invalid/webhook\nNOTIFY_WEBHOOK_KEY=replace-me\n' >> .dev.vars
 npx wrangler d1 migrations apply kaam-kotha-jobs --local
 npx wrangler pages dev                       # http://localhost:8788
 ```
@@ -93,6 +95,7 @@ You can link straight to a filtered view, for example
 | `POST /api/admin/jobs` | Admin-created post (e.g. a job taken by phone). Same validation, no Turnstile |
 | `POST /api/admin/jobs/<id>/approve\|reject\|expire` | Approve (live for 30 days), reject (optional `{"note": ...}`) or expire now |
 | `DELETE /api/admin/jobs/<id>` | Delete permanently |
+| `POST /api/admin/notify-test` | Admin-only webhook check. Sends `{"event":"test"}` and reports whether delivery worked |
 
 **Server-side rules** (`validate()` in `site/_worker.js`):
 
@@ -110,6 +113,10 @@ You can link straight to a filtered view, for example
 - The contact email is private. It appears only in the admin view, never in `/api/jobs` or on the
   public page. Only the chosen apply method is shown publicly.
 - No emails are sent. The employer sees an on-screen confirmation with a reference number.
+- After a public `POST /api/jobs` is saved as `pending`, the worker POSTs a webhook if
+  `NOTIFY_WEBHOOK_URL` and `NOTIFY_WEBHOOK_KEY` are set. Rejected submissions and admin-created
+  posts do not notify. Delivery runs in the background (`waitUntil`) so a slow or failed webhook
+  never delays or fails the employer's submission.
 
 **Moderating (for Roshan):** open **https://jobs.kaamkotha.com/admin**. Cloudflare Access asks for
 your email and sends a one-time PIN. Only `roshan@kaamkotha.com` and `roosan.gm@gmail.com` are
@@ -132,7 +139,23 @@ expiry and email allowlist), so `/admin` on `*.pages.dev` refuses access.
    - Add an Allow policy that includes the two admin emails.
    - Copy the application's **AUD tag** into `ACCESS_AUD` and your team domain into
      `ACCESS_TEAM_DOMAIN`, both in `wrangler.toml`.
-4. Deploy: `npx wrangler pages deploy` (it reads `wrangler.toml`), or let the workflow do it.
+4. **New-post webhook (optional):** create a Grok Bot / Cursor automation webhook and store its
+   URL and key as Pages secrets. Never commit the values.
+   ```bash
+   npx wrangler pages secret put NOTIFY_WEBHOOK_URL --project-name kaam-kotha-jobs
+   npx wrangler pages secret put NOTIFY_WEBHOOK_KEY --project-name kaam-kotha-jobs
+   ```
+   `NOTIFY_WEBHOOK_KEY` may be the bare key, `Bearer <key>`, or a pasted
+   `Authorization: Bearer <key>` header. The worker always sends `Authorization: Bearer <key>`
+   and `Content-Type: application/json`. If either secret is unset, notifications are skipped.
+   The JSON body for a new pending post is `event` (`job_post.created`), `id`, `title`, `employer`,
+   `industry`, `town`, `country`, `pay_amount`, `pay_period`, `contract_type` and `created_at`.
+   It never includes `contact_email`, `apply_value`, `description`, `ip_hash` or `user_agent`.
+   After setting or changing the secrets, redeploy by running **Actions → refresh-jobs → Run workflow**
+   (or `npx wrangler pages deploy`). Then open `/admin` and use **Test webhook**, which sends
+   `{"event":"test"}` without creating a job post.
+   Worker tests: `node --test tests/notify_webhook.test.mjs`.
+5. Deploy: `npx wrangler pages deploy` (it reads `wrangler.toml`), or let the workflow do it.
 
 `wrangler.toml` is the source of truth for bindings and public variables on every
 `wrangler pages deploy`. Secrets live only in Cloudflare.
@@ -387,8 +410,9 @@ and `cloudflareinsights.com` (connect-src).
 - The relevance and pay rules are heuristics. Annual figures are converted at 40 h/week, so the
   "≈ £x/hr" shown is approximate.
 - The *Get the app* button links to `link.kaamkotha.com/go?utm_source=jobs-kk`.
-- No emails are sent, either to employers (approval or rejection) or to admins (new pending post).
-  Check `/admin` regularly.
+- No emails are sent to employers on approval or rejection. Admins can receive a webhook when a
+  public post is saved as pending, if `NOTIFY_WEBHOOK_URL` and `NOTIFY_WEBHOOK_KEY` are set.
+  Otherwise check `/admin` regularly.
 - Expiry happens when the data is read, on `/api/jobs`, `/admin` and job pages, because Pages has no
   cron triggers.
 - Employer posts aren't tied to a community area yet, so the *area* filter hides them.
