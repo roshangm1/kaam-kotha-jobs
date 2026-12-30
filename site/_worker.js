@@ -2,7 +2,8 @@
 // Routes: /api/jobs (GET approved, POST new), /api/admin/* (Access-protected moderation),
 // /admin (Access-protected UI), /jobs/p/<id> (indexable employer job pages), /sitemap.xml.
 // Everything else is served from static assets (env.ASSETS).
-// Bindings: DB (D1). Secrets: TURNSTILE_SECRET. Vars: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS, TURNSTILE_SITEKEY, PUBLIC_HOST.
+// Bindings: DB (D1). Secrets: TURNSTILE_SECRET, NOTIFY_WEBHOOK_URL, NOTIFY_WEBHOOK_KEY.
+// Vars: ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS, TURNSTILE_SITEKEY, PUBLIC_HOST.
 
 const BASE = 'https://jobs.kaamkotha.com';
 const INDUSTRIES = {care:'Care & health',hospitality:'Restaurants & kitchens',retail:'Retail & grocery',cleaning:'Cleaning',warehouse:'Warehouse',security:'Security',delivery:'Delivery & driving',hotels:'Hotels'};
@@ -15,6 +16,8 @@ const CUR = {gb: '£', au: 'A$'}, CUR_CODE = {gb: 'GBP', au: 'AUD'}, COUNTRY = {
 const PERIODS = {hour: 'HOUR', week: 'WEEK', year: 'YEAR'};
 const LIVE_DAYS = 30;
 const RATE_LIMIT_PER_HOUR = 10;
+const NOTIFY_TIMEOUT_MS = 8000;
+const NOTIFY_PAYLOAD_KEYS = ['event', 'id', 'title', 'employer', 'industry', 'town', 'country', 'pay_amount', 'pay_period', 'contract_type', 'created_at'];
 
 // ---------- helpers ----------
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra}});
@@ -161,7 +164,86 @@ async function insertPost(env, d, meta, status = 'pending') {
     VALUES (?1,?2,?3,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)`)
     .bind(id, status, t, d.title, d.industry, d.employer, d.country, d.town, d.postcode, d.pay_amount, d.pay_period, d.hourly_equiv, d.hours_per_week,
       d.contract_type, d.student_friendly ? 1 : 0, d.description, d.apply_method, d.apply_value, d.contact_email, meta.ipHash, meta.ua).run();
-  return id;
+  return {id, created_at: t};
+}
+
+// ---------- notify webhook ----------
+function notifyBearer(raw) {
+  let s = String(raw ?? '').trim();
+  if (!s) return '';
+  const header = s.match(/^authorization:\s*(.*)$/i);
+  if (header) s = header[1].trim();
+  const bearer = s.match(/^bearer\s+(.+)$/i);
+  if (bearer) s = bearer[1].trim();
+  return s;
+}
+
+function notifyConfig(env) {
+  const url = String(env.NOTIFY_WEBHOOK_URL ?? '').trim();
+  const key = notifyBearer(env.NOTIFY_WEBHOOK_KEY);
+  if (!url || !key) return null;
+  return {url, authorization: `Bearer ${key}`};
+}
+
+function jobCreatedPayload(saved, d) {
+  const src = {
+    event: 'job_post.created',
+    id: saved.id,
+    title: d.title,
+    employer: d.employer,
+    industry: d.industry,
+    town: d.town,
+    country: d.country,
+    pay_amount: d.pay_amount,
+    pay_period: d.pay_period,
+    contract_type: d.contract_type,
+    created_at: saved.created_at,
+  };
+  const payload = {};
+  for (const k of NOTIFY_PAYLOAD_KEYS) payload[k] = src[k];
+  return payload;
+}
+
+function notifySafeReason(err) {
+  const name = err && err.name ? String(err.name) : '';
+  if (name === 'TimeoutError' || name === 'AbortError') return 'timeout';
+  return 'network';
+}
+
+async function postNotifyOnce(cfg, payload) {
+  return fetch(cfg.url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', Authorization: cfg.authorization},
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
+  });
+}
+
+async function deliverNotify(env, payload) {
+  const cfg = notifyConfig(env);
+  if (!cfg) return {ok: false, skipped: true, reason: 'not-configured'};
+  let lastStatus = 0, lastReason = 'network';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await postNotifyOnce(cfg, payload);
+      lastStatus = r.status;
+      if (r.ok) return {ok: true, status: r.status};
+      lastReason = 'http';
+      if (r.status < 500) break;
+    } catch (e) {
+      lastStatus = 0;
+      lastReason = notifySafeReason(e);
+    }
+  }
+  console.error('notify webhook failed', payload && payload.event, lastReason, lastStatus || '');
+  return {ok: false, status: lastStatus || undefined, reason: lastReason};
+}
+
+function scheduleNotify(ctx, env, payload) {
+  const work = deliverNotify(env, payload).catch(() => {
+    console.error('notify webhook failed', payload && payload.event, 'error');
+  });
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(work);
 }
 
 // ---------- public API ----------
@@ -172,7 +254,7 @@ async function apiListJobs(env) {
   return json({jobs}, 200, {'cache-control': 'public, max-age=60'});
 }
 
-async function apiCreateJob(req, env) {
+async function apiCreateJob(req, env, ctx) {
   const ip = req.headers.get('cf-connecting-ip') || '';
   const ipHash = (await sha256(`kkjobs:${ip}`)).slice(0, 32);
   const ua = (req.headers.get('user-agent') || '').slice(0, 200);
@@ -187,14 +269,25 @@ async function apiCreateJob(req, env) {
   if (Object.keys(errors).length) { await log('invalid'); return json({ok: false, errors, message}, 422); }
   const ts = await verifyTurnstile(String(raw.turnstile_token || ''), ip, env);
   if (!ts.ok) { await log('turnstile'); return json({ok: false, errors: {turnstile: 'Please complete the "I am human" check again.'}, message: 'The spam check failed or expired. Please tick the "I am human" box and submit again.'}, 403); }
-  const id = await insertPost(env, data, {ipHash, ua});
+  const saved = await insertPost(env, data, {ipHash, ua});
+  scheduleNotify(ctx, env, jobCreatedPayload(saved, data));
   await log('accepted');
   if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM submit_log WHERE created_at < ?1').bind(new Date(Date.now() - 7 * 864e5).toISOString()).run();
-  return json({ok: true, id, status: 'pending', message: 'Thanks. Your job has been submitted and will appear once it has been checked.'}, 201);
+  return json({ok: true, id: saved.id, status: 'pending', message: 'Thanks. Your job has been submitted and will appear once it has been checked.'}, 201);
 }
 
 // ---------- admin API ----------
+async function apiNotifyTest(req, env) {
+  if (req.method !== 'POST') return json({ok: false, message: 'Method not allowed'}, 405, {allow: 'POST'});
+  const cfg = notifyConfig(env);
+  if (!cfg) return json({ok: false, delivered: false, message: 'Webhook secrets are not set. Add NOTIFY_WEBHOOK_URL and NOTIFY_WEBHOOK_KEY, then redeploy.'}, 503);
+  const result = await deliverNotify(env, {event: 'test'});
+  if (result.ok) return json({ok: true, delivered: true, status: result.status, message: 'Test webhook delivered.'});
+  return json({ok: false, delivered: false, status: result.status, message: 'Test webhook delivery failed.'}, 502);
+}
+
 async function apiAdmin(req, env, url, who) {
+  if (url.pathname === '/api/admin/notify-test' || url.pathname === '/api/admin/notify-test/') return await apiNotifyTest(req, env);
   const m = url.pathname.match(/^\/api\/admin\/jobs(?:\/([a-z0-9]{6,32}))?(?:\/(approve|reject|expire))?\/?$/);
   if (!m) return json({ok: false, message: 'Not found'}, 404);
   const [, id, action] = m;
@@ -214,8 +307,8 @@ async function apiAdmin(req, env, url, who) {
     let raw; try { raw = await req.json(); } catch { return json({ok: false, message: 'Invalid JSON'}, 400); }
     const {data, errors, message} = validate(raw || {});
     if (Object.keys(errors).length) return json({ok: false, errors, message}, 422);
-    const newIdv = await insertPost(env, data, {ipHash: 'admin', ua: `admin:${who.email}`.slice(0, 200)});
-    return json({ok: true, id: newIdv, status: 'pending'}, 201);
+    const saved = await insertPost(env, data, {ipHash: 'admin', ua: `admin:${who.email}`.slice(0, 200)});
+    return json({ok: true, id: saved.id, status: 'pending'}, 201);
   }
   if (!id) return json({ok: false, message: 'Method not allowed'}, 405);
   const post = await env.DB.prepare('SELECT * FROM posts WHERE id=?1').bind(id).first();
@@ -361,6 +454,7 @@ function adminPage(who) {
 <main class="wrap detail" id="admin" data-admin="${esc(who.email)}">
   <div class="results-head"><h1 style="margin:0;font-size:26px">Job moderation</h1><span class="muted">Signed in as ${esc(who.email)} · <a href="/cdn-cgi/access/logout">Sign out</a></span></div>
   <p class="muted">New employer posts wait here as <b>pending</b>. Approve to publish for ${LIVE_DAYS} days; reject to hide. Contact emails are private.</p>
+  <p class="admin-actions" style="margin:0 0 8px"><button class="btn btn-ghost" type="button" id="notify-test">Test webhook</button><span class="muted" id="notify-test-status"></span></p>
   <div class="tabs" id="tabs"></div>
   <div id="items"><div class="skeleton"><div class="sk" style="width:50%"></div><div class="sk" style="width:80%"></div></div></div>
 </main>
@@ -375,7 +469,7 @@ export default {
     try {
       if (p === '/api/jobs' || p === '/api/jobs/') {
         if (req.method === 'GET') return await apiListJobs(env);
-        if (req.method === 'POST') return await apiCreateJob(req, env);
+        if (req.method === 'POST') return await apiCreateJob(req, env, ctx);
         return json({ok: false, message: 'Method not allowed'}, 405, {allow: 'GET, POST'});
       }
       if (p === '/admin' || p === '/admin/' || p.startsWith('/api/admin')) {

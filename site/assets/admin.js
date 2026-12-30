@@ -41,6 +41,23 @@
   }
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-s]'); if (t) { status = t.dataset.s; history.replaceState(null, '', '?status=' + status); return load(); }
+    const testBtn = e.target.closest('#notify-test');
+    if (testBtn) {
+      const statusEl = document.getElementById('notify-test-status');
+      testBtn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Sending test…';
+      try {
+        const r = await api('/notify-test', {method: 'POST', body: '{}'});
+        if (statusEl) statusEl.textContent = r.ok ? (r.message || 'Test webhook delivered.') : (r.message || 'Test webhook delivery failed.');
+        if (!r.ok) alert(r.message || 'Test webhook delivery failed.');
+      } catch (err) {
+        if (err && err.message === 'auth') return;
+        if (statusEl) statusEl.textContent = 'Test webhook delivery failed.';
+        alert('Test webhook delivery failed.');
+      }
+      testBtn.disabled = false;
+      return;
+    }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const {act, id} = b.dataset;
     if (act === 'delete' && !confirm('Delete this listing permanently?')) return;
