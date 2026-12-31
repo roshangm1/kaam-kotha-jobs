@@ -1253,6 +1253,135 @@
    "careers_url": "https://www.prosecuritygroup.com/careers/",
    "no_careers_at": null,
    "empty_at": 1798543831.8092377
+  },
+  "LINELIFE CARE LIMITED": {
+   "website": "https://www.linelifecare.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.linelifecare.com/": 1798716488.522349,
+    "https://linelifecare.com/": 1798716488.522349,
+    "https://www.linelife-care.co.uk/": 1798716488.522349,
+    "https://linelife-care.co.uk/": 1798716488.522349,
+    "https://www.linelife-care.com/": 1798716488.522349,
+    "https://linelife-care.com/": 1798716488.522349
+   },
+   "name": "LINELIFE CARE LIMITED",
+   "careers_url": null,
+   "no_careers_at": 1798716488.522349
+  },
+  "CHASE AND CO. RETAIL LIMITED": {
+   "website": null,
+   "failed_at": 1798716488.5221047,
+   "dead_hosts": {
+    "https://www.chasecoretail.co.uk/": 1798716488.5221047,
+    "https://chasecoretail.co.uk/": 1798716488.5221047,
+    "https://www.chasecoretail.com/": 1798716488.5221047,
+    "https://chasecoretail.com/": 1798716488.5221047,
+    "https://www.chase-co-retail.co.uk/": 1798716488.5221047,
+    "https://chase-co-retail.co.uk/": 1798716488.5221047,
+    "https://www.chase-co-retail.com/": 1798716488.5221047,
+    "https://chase-co-retail.com/": 1798716488.5221047
+   }
+  },
+  "Victoria House Care Home (Blantyre) Ltd": {
+   "website": null,
+   "failed_at": 1798716497.781259,
+   "dead_hosts": {
+    "https://www.victoriahousecarehomeblantyre.co.uk/": 1798716497.781259,
+    "https://victoriahousecarehomeblantyre.co.uk/": 1798716497.781259,
+    "https://www.victoriahousecarehomeblantyre.com/": 1798716497.781259,
+    "https://victoriahousecarehomeblantyre.com/": 1798716497.781259,
+    "https://www.victoria-house-care-home-blantyre.co.uk/": 1798716497.781259,
+    "https://victoria-house-care-home-blantyre.co.uk/": 1798716497.781259,
+    "https://www.victoria-house-care-home-blantyre.com/": 1798716497.781259,
+    "https://victoria-house-care-home-blantyre.com/": 1798716497.781259
+   }
+  },
+  "Care Matters (Homecare) Limited": {
+   "website": "https://caremattershomecare.com",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.caremattershomecare.co.uk/": 1798716497.781053,
+    "https://caremattershomecare.co.uk/": 1798716497.781053,
+    "https://www.care-matters-homecare.co.uk/": 1798716497.781053,
+    "https://care-matters-homecare.co.uk/": 1798716497.781053,
+    "https://www.care-matters-homecare.com/": 1798716497.781053,
+    "https://care-matters-homecare.com/": 1798716497.781053
+   },
+   "name": "Care Matters (Homecare) Limited",
+   "careers_url": null,
+   "no_careers_at": 1798716497.781053
+  },
+  "Intercontinental Foods (Scotland) Ltd Trading as Tuk Tuk Restaurant": {
+   "website": "https://www.tuktukrestaurant.co.uk/",
+   "failed_at": null,
+   "dead_hosts": {
+    "https://www.tuktukrestaurant.com/": 1798716489.8198903,
+    "https://tuktukrestaurant.com/": 1798716489.8198903,
+    "https://www.tuk-tuk-restaurant.co.uk/": 1798716489.8198903,
+    "https://tuk-tuk-restaurant.co.uk/": 1798716489.8198903,
+    "https://www.tuk-tuk-restaurant.com/": 1798716489.8198903,
+    "https://tuk-tuk-restaurant.com/": 1798716489.8198903
+   },
+   "name": "Intercontinental Foods (Scotland) Ltd Trading as Tuk Tuk Restaurant",
+   "careers_url": null,
+   "no_careers_at": 1798716489.8198903
+  },
+  "Green Acres Care Home": {
+   "website": null,
+   "failed_at": 1798716509.935276,
+   "dead_hosts": {
+    "https://www.greenacrescarehome.co.uk/": 1798716509.935276,
+    "https://greenacrescarehome.co.uk/": 1798716509.935276,
+    "https://www.greenacrescarehome.com/": 1798716509.935276,
+    "https://greenacrescarehome.com/": 1798716509.935276,
+    "https://www.green-acres-care-home.co.uk/": 1798716509.935276,
+    "https://green-acres-care-home.co.uk/": 1798716509.935276,
+    "https://www.green-acres-care-home.com/": 1798716509.935276,
+    "https://green-acres-care-home.com/": 1798716509.935276
+   }
+  },
+  "STC HAULAGE LIMITED": {
+   "website": null,
+   "failed_at": 1798716509.9353225,
+   "dead_hosts": {
+    "https://www.stchaulage.co.uk/": 1798716509.9353225,
+    "https://stchaulage.co.uk/": 1798716509.9353225,
+    "https://www.stchaulage.com/": 1798716509.9353225,
+    "https://stchaulage.com/": 1798716509.9353225,
+    "https://www.stc-haulage.co.uk/": 1798716509.9353225,
+    "https://stc-haulage.co.uk/": 1798716509.9353225,
+    "https://www.stc-haulage.com/": 1798716509.9353225,
+    "https://stc-haulage.com/": 1798716509.9353225
+   }
+  },
+  "TRN HOSPITALITY LTD T/A THE KEEP HOTEL": {
+   "website": null,
+   "failed_at": 1798716509.935423,
+   "dead_hosts": {
+    "https://www.keephotel.co.uk/": 1798716509.935423,
+    "https://keephotel.co.uk/": 1798716509.935423,
+    "https://www.keephotel.com/": 1798716509.935423,
+    "https://keephotel.com/": 1798716509.935423,
+    "https://www.keep-hotel.co.uk/": 1798716509.935423,
+    "https://keep-hotel.co.uk/": 1798716509.935423,
+    "https://www.keep-hotel.com/": 1798716509.935423,
+    "https://keep-hotel.com/": 1798716509.935423
+   }
+  },
+  "Canterbury Care Homes (No.2) Limited": {
+   "website": null,
+   "failed_at": 1798716509.935079,
+   "dead_hosts": {
+    "https://www.canterburycarehomesno2.co.uk/": 1798716509.935079,
+    "https://canterburycarehomesno2.co.uk/": 1798716509.935079,
+    "https://www.canterburycarehomesno2.com/": 1798716509.935079,
+    "https://canterburycarehomesno2.com/": 1798716509.935079,
+    "https://www.canterbury-care-homes-no-2.co.uk/": 1798716509.935079,
+    "https://canterbury-care-homes-no-2.co.uk/": 1798716509.935079,
+    "https://www.canterbury-care-homes-no-2.com/": 1798716509.935079,
+    "https://canterbury-care-homes-no-2.com/": 1798716509.935079
+   }
   }
  },
  "processed": {
@@ -14607,7 +14736,16 @@
   "ANCHUSA CARE LIMITED": 1798543838.1731412,
   "Springfield Care Services Limited": 1798543832.102862,
   "WHITEHALL CONVENIENCE STORE LIMITED": 1798543832.1561213,
-  "PRO SECURITY GROUP LTD": 1798543832.9553537
+  "PRO SECURITY GROUP LTD": 1798543832.9553537,
+  "CHASE AND CO. RETAIL LIMITED": 1798716489.1455452,
+  "LINELIFE CARE LIMITED": 1798716489.4482298,
+  "Victoria House Care Home (Blantyre) Ltd": 1798716497.908592,
+  "Care Matters (Homecare) Limited": 1798716499.4892879,
+  "Intercontinental Foods (Scotland) Ltd Trading as Tuk Tuk Restaurant": 1798716495.1111841,
+  "Canterbury Care Homes (No.2) Limited": 1798716510.1441293,
+  "Green Acres Care Home": 1798716510.1488783,
+  "TRN HOSPITALITY LTD T/A THE KEEP HOTEL": 1798716510.1911552,
+  "STC HAULAGE LIMITED": 1798716510.815734
  },
- "last_updated": "2026-12-30T11:10:10+00:00"
+ "last_updated": "2026-12-31T11:28:51+00:00"
 }
